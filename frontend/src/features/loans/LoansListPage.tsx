@@ -14,6 +14,7 @@ export function LoansListPage() {
   const term = search.trim().toLocaleLowerCase('pt-BR')
   const currentDate = today()
   const shown = loans.filter((loan) =>
+    !loan.returnDate &&
     (!onlyLate || loan.dueDate < currentDate) &&
     [loan.book.title, loan.reader.name].some((value) => value.toLocaleLowerCase('pt-BR').includes(term)),
   )
@@ -55,7 +56,7 @@ export function LoansListPage() {
               </tbody>
             </table>
           </div>
-        ) : <p className={styles.message}>{term || onlyLate ? 'Nenhum empréstimo encontrado.' : 'Nenhum empréstimo registrado nesta sessão.'}</p>}
+        ) : <p className={styles.message}>{term || onlyLate ? 'Nenhum empréstimo encontrado.' : 'Nenhum empréstimo ativo nesta sessão.'}</p>}
       </section>
     </>
   )
