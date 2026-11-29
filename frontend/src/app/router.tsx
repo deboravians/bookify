@@ -17,6 +17,8 @@ import { HomePage } from '@/features/home/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 
 import { LoansListPage } from '@/features/loans/LoansListPage'
+import { ReturnsHistoryPage } from '@/features/loans/ReturnsHistoryPage'
+import { ReturnDetailsPage } from '@/features/loans/ReturnDetailsPage'
 import { CreateLoanPage } from '@/features/loans/CreateLoanPage'
 import { LoanDetailsPage } from '@/features/loans/LoanDetailsPage'
 
@@ -41,6 +43,8 @@ export const router = createBrowserRouter([
           { path: '/emprestimos', element: <LoansListPage /> },
           { path: '/emprestimos/novo', element: <CreateLoanPage /> },
           { path: '/emprestimos/:id', element: <LoanDetailsPage /> },
+          { path: '/devolucoes', element: <ReturnsHistoryPage /> },
+          { path: '/devolucoes/:id', element: <ReturnDetailsPage /> },
           { path: '/classificacoes', element: <ClassificationsListPage /> },
           { path: '/classificacoes/nova', element: <CreateClassificationPage /> },
           { path: '/classificacoes/:id/editar', element: <EditClassificationPage /> },
