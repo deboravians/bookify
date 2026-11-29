@@ -16,6 +16,10 @@ import { EditTeacherPage } from '@/features/teachers/pages/EditTeacherPage'
 import { HomePage } from '@/features/home/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 
+import { LoansListPage } from '@/features/loans/LoansListPage'
+import { CreateLoanPage } from '@/features/loans/CreateLoanPage'
+import { LoanDetailsPage } from '@/features/loans/LoanDetailsPage'
+
 export const router = createBrowserRouter([
   { path: '/', element: <Navigate to="/login" replace /> },
   { path: '/login', element: <LoginPage /> },
@@ -34,6 +38,9 @@ export const router = createBrowserRouter([
           { path: '/alunos/novo', element: <CreateStudentPage /> },
           { path: '/alunos/:id', element: <StudentProfilePage /> },
           { path: '/alunos/:id/editar', element: <EditStudentPage /> },
+          { path: '/emprestimos', element: <LoansListPage /> },
+          { path: '/emprestimos/novo', element: <CreateLoanPage /> },
+          { path: '/emprestimos/:id', element: <LoanDetailsPage /> },
           { path: '/classificacoes', element: <ClassificationsListPage /> },
           { path: '/classificacoes/nova', element: <CreateClassificationPage /> },
           { path: '/classificacoes/:id/editar', element: <EditClassificationPage /> },
