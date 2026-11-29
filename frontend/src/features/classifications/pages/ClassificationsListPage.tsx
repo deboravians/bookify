@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Info, Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { ButtonLink } from '@/components/ui/Button/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog/ConfirmDialog'
 import { PageHeader } from '@/components/ui/PageHeader/PageHeader'
@@ -12,24 +12,38 @@ import styles from './ClassificationsListPage.module.css'
 export function ClassificationsListPage() {
   const [classifications, setClassifications] = useState<Classification[]>([])
   const [isLoading, setIsLoading] = useState(true)
-  const [isError, setIsError] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [revision, setRevision] = useState(0)
   const [search, setSearch] = useState('')
 
   const [toDelete, setToDelete] = useState<Classification | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
-  useEffect(() => {
-    listClassifications()
-      .then(setClassifications)
-      .catch(() => setIsError(true))
-      .finally(() => setIsLoading(false))
-  }, [])
+  const term = search.trim()
 
-  const term = search.trim().toLowerCase()
-  const filteredClassifications = classifications.filter(
-    (c) => c.code.toLowerCase().includes(term) || c.title.toLowerCase().includes(term),
-  )
+  useEffect(() => {
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => {
+      setIsLoading(true)
+      setLoadError(null)
+      listClassifications(term, controller.signal)
+        .then((items) => {
+          if (!controller.signal.aborted) setClassifications(items)
+        })
+        .catch((error: Error) => {
+          if (!controller.signal.aborted) setLoadError(error.message)
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setIsLoading(false)
+        })
+    }, term ? 250 : 0)
+
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [term, revision])
 
   function closeDeleteDialog() {
     setToDelete(null)
@@ -42,7 +56,7 @@ export function ClassificationsListPage() {
     setDeleteError(null)
     try {
       await deleteClassification(toDelete.id)
-      setClassifications((current) => current.filter((c) => c.id !== toDelete.id))
+      setRevision((current) => current + 1)
       setToDelete(null)
     } catch (error) {
       setDeleteError(error instanceof Error ? error.message : 'Não foi possível excluir.')
@@ -53,10 +67,8 @@ export function ClassificationsListPage() {
 
   function renderContent() {
     if (isLoading) return <p className={styles.message}>Carregando classificações...</p>
-    if (isError) {
-      return <p className={styles.message}>Não foi possível carregar as classificações.</p>
-    }
-    if (filteredClassifications.length === 0) {
+    if (loadError) return <p className={styles.message} role="alert">{loadError}</p>
+    if (classifications.length === 0) {
       return (
         <p className={styles.message}>
           {term
@@ -66,7 +78,7 @@ export function ClassificationsListPage() {
       )
     }
     return (
-      <ClassificationsTable classifications={filteredClassifications} onDelete={setToDelete} />
+      <ClassificationsTable classifications={classifications} onDelete={setToDelete} />
     )
   }
 
@@ -80,14 +92,6 @@ export function ClassificationsListPage() {
         <div>
           <dt>Título</dt>
           <dd>{classification.title}</dd>
-        </div>
-        <div>
-          <dt>Livros associados</dt>
-          <dd>
-            {classification.bookCount === 0
-              ? 'Nenhum'
-              : `${classification.bookCount} ${classification.bookCount === 1 ? 'livro' : 'livros'}`}
-          </dd>
         </div>
       </dl>
     )
@@ -119,33 +123,21 @@ export function ClassificationsListPage() {
         {renderContent()}
       </section>
 
-      {toDelete &&
-        (toDelete.bookCount > 0 ? (
-          <ConfirmDialog
-            icon={Info}
-            iconVariant="danger"
-            title="Não é possível excluir"
-            description="Esta classificação possui livros associados. Reclassifique ou remova esses livros antes de excluí-la."
-            confirmLabel="Entendi"
-            onConfirm={closeDeleteDialog}
-          >
-            {renderDetails(toDelete)}
-          </ConfirmDialog>
-        ) : (
-          <ConfirmDialog
-            variant="danger"
-            icon={Trash2}
-            title="Excluir classificação?"
-            description="A classificação abaixo será removida permanentemente. Esta ação não pode ser desfeita."
-            confirmLabel="Excluir Classificação"
-            isLoading={isDeleting}
-            error={deleteError}
-            onConfirm={handleDelete}
-            onCancel={closeDeleteDialog}
-          >
-            {renderDetails(toDelete)}
-          </ConfirmDialog>
-        ))}
+      {toDelete && (
+        <ConfirmDialog
+          variant="danger"
+          icon={Trash2}
+          title="Excluir classificação?"
+          description="A classificação abaixo será removida permanentemente."
+          confirmLabel="Excluir Classificação"
+          isLoading={isDeleting}
+          error={deleteError}
+          onConfirm={handleDelete}
+          onCancel={closeDeleteDialog}
+        >
+          {renderDetails(toDelete)}
+        </ConfirmDialog>
+      )}
     </>
   )
 }
