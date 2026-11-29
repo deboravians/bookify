@@ -8,6 +8,7 @@ import { authRoutes } from "./routes/auth.routes";
 import { studentRoutes } from "./routes/student.routes";
 import { teacherRoutes } from "./routes/teacher.routes";
 import { classificationRoutes } from "./routes/classification.routes";
+import { bookRoutes } from "./routes/book.routes";
 
 export const app = express();
 
@@ -25,6 +26,7 @@ app.use("/api", requireAdmin);
 app.use("/api/students", studentRoutes);
 app.use("/api/teachers", teacherRoutes);
 app.use("/api/classifications", classificationRoutes);
+app.use("/api/books", bookRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ message: "Route not found." });
