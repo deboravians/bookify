@@ -9,15 +9,20 @@ import styles from './EditClassificationPage.module.css'
 export function EditClassificationPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const [classification, setClassification] = useState<Classification | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [result, setResult] = useState<
+    { id: string; classification: Classification } | { id: string; error: string } | null
+  >(null)
 
   useEffect(() => {
-    getClassification(id)
-      .then(setClassification)
-      .catch((err: Error) => setError(err.message))
-      .finally(() => setIsLoading(false))
+    const controller = new AbortController()
+    getClassification(id, controller.signal)
+      .then((item) => {
+        if (!controller.signal.aborted) setResult({ id, classification: item })
+      })
+      .catch((error: Error) => {
+        if (!controller.signal.aborted) setResult({ id, error: error.message })
+      })
+    return () => controller.abort()
   }, [id])
 
   async function handleSubmit(data: ClassificationInput) {
@@ -25,12 +30,12 @@ export function EditClassificationPage() {
     navigate('/classificacoes')
   }
 
-  if (isLoading) return <p className={styles.message}>Carregando classificação...</p>
+  if (result?.id !== id) return <p className={styles.message}>Carregando classificação...</p>
 
-  if (error || !classification) {
+  if ('error' in result) {
     return (
       <div className={styles.message}>
-        <p>{error ?? 'Não foi possível carregar a classificação.'}</p>
+        <p>{result.error}</p>
         <Link to="/classificacoes">Voltar para a lista de classificações</Link>
       </div>
     )
@@ -43,7 +48,8 @@ export function EditClassificationPage() {
         description="Altere o código ou o título da classificação"
       />
       <ClassificationForm
-        defaultValues={{ code: classification.code, title: classification.title }}
+        key={id}
+        defaultValues={{ code: result.classification.code, title: result.classification.title }}
         onSubmit={handleSubmit}
         submitLabel="Salvar Alterações"
       />
