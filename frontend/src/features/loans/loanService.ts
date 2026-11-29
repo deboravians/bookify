@@ -5,7 +5,7 @@ import { listTeachers } from '@/features/teachers/services/teacherService'
 type Book = { _id: string; title: string; isbn: string; status: string }
 type Reader = { id: string; name: string; kind: 'Aluno' | 'Professor'; identifier: string }
 type LoanInput = { reader: Reader; book: Book; date: string }
-export type Loan = LoanInput & { id: string; dueDate: string; returnDate?: string }
+export type Loan = LoanInput & { id: string; dueDate: string; returnDate?: string; lossDate?: string }
 
 const storageKey = 'bookify:loan-preview'
 
@@ -48,7 +48,9 @@ export async function loadLoanOptions() {
 
 export function registerLoan(input: LoanInput): Loan {
   const loans = listLoans()
-  if (loans.some((loan) => !loan.returnDate && loan.book._id === input.book._id)) {
+  const existing = loans.find((loan) => !loan.returnDate && loan.book._id === input.book._id)
+  if (existing?.lossDate) throw new Error('Este livro foi registrado como extraviado nesta sessão.')
+  if (existing) {
     throw new Error('Este livro já tem um empréstimo nesta sessão.')
   }
   const loan = { ...input, id: crypto.randomUUID(), dueDate: initialDueDate(input.date) }
@@ -60,7 +62,7 @@ export function extendLoan(id: string, dueDate: string): Loan {
   const loans = listLoans()
   const loan = loans.find((item) => item.id === id)
   if (!loan) throw new Error('Empréstimo não encontrado nesta sessão.')
-  if (loan.returnDate) throw new Error('Este empréstimo já foi devolvido.')
+  if (loan.returnDate || loan.lossDate) throw new Error('Este empréstimo já foi encerrado.')
   if (!dueDate || dueDate <= loan.dueDate) {
     throw new Error('Informe uma data posterior ao prazo atual.')
   }
@@ -73,9 +75,22 @@ export function registerReturn(id: string): Loan {
   const loans = listLoans()
   const loan = loans.find((item) => item.id === id)
   if (!loan) throw new Error('Empréstimo não encontrado nesta sessão.')
+  if (loan.lossDate) throw new Error('Este empréstimo já foi encerrado como extraviado.')
   if (loan.returnDate) return loan
 
   const updated = { ...loan, returnDate: today() }
+  sessionStorage.setItem(storageKey, JSON.stringify(loans.map((item) => item.id === id ? updated : item)))
+  return updated
+}
+
+export function registerLoss(id: string): Loan {
+  const loans = listLoans()
+  const loan = loans.find((item) => item.id === id)
+  if (!loan) throw new Error('Empréstimo não encontrado nesta sessão.')
+  if (loan.returnDate) throw new Error('Este empréstimo já foi devolvido.')
+  if (loan.lossDate) return loan
+
+  const updated = { ...loan, lossDate: today() }
   sessionStorage.setItem(storageKey, JSON.stringify(loans.map((item) => item.id === id ? updated : item)))
   return updated
 }

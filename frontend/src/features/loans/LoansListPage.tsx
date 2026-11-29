@@ -14,7 +14,7 @@ export function LoansListPage() {
   const term = search.trim().toLocaleLowerCase('pt-BR')
   const currentDate = today()
   const shown = loans.filter((loan) =>
-    !loan.returnDate &&
+    !loan.returnDate && !loan.lossDate &&
     (!onlyLate || loan.dueDate < currentDate) &&
     [loan.book.title, loan.reader.name].some((value) => value.toLocaleLowerCase('pt-BR').includes(term)),
   )
