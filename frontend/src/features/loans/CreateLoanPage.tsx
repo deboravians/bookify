@@ -73,6 +73,7 @@ export function CreateLoanPage() {
           </dl>
           <div className={styles.actions}>
             <ButtonLink to="/emprestimos" variant="secondary">Voltar aos empréstimos</ButtonLink>
+            <ButtonLink to={`/emprestimos/${registered.id}`} variant="secondary">Ver ficha</ButtonLink>
             <Button onClick={() => {
               setRegistered(null)
               setReaderId('')

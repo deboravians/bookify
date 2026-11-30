@@ -74,7 +74,7 @@ export function LoansListPage() {
               <thead><tr>
                 <th scope="col">Livro</th><th scope="col">Leitor</th><th scope="col">Tipo</th>
                 <th scope="col">Data do empréstimo</th><th scope="col">Prazo</th>
-                <th scope="col">Status</th>
+                <th scope="col">Status</th><th scope="col">Ações</th>
               </tr></thead>
               <tbody>
                 {shown.map((loan) => {
@@ -88,6 +88,12 @@ export function LoansListPage() {
                       <Badge tone={lost || late ? 'danger' : returned ? 'neutral' : 'success'}>
                         {returned ? 'Devolvido' : lost ? 'Extraviado' : late ? 'Atrasado' : 'Em andamento'}
                       </Badge>
+                    </td>
+                    <td>
+                      <ButtonLink to={`/emprestimos/${loan.id}`} variant="secondary" size="sm"
+                        aria-label={`Ver empréstimo de ${loan.book.title}`}>
+                        Ver ficha
+                      </ButtonLink>
                     </td>
                   </tr>
                 })}

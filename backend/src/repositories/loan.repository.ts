@@ -44,6 +44,15 @@ export async function findAllLoans(search?: string) {
     .lean().exec();
 }
 
+export async function findLoanById(id: string) {
+  return Loan.findById(id)
+    .populate<{ reader: LoanReader | null; book: LoanBook | null }>([
+      { path: "reader", select: "_id name registration cpf" },
+      { path: "book", select: "_id title isbn status" },
+    ])
+    .lean().exec();
+}
+
 export async function findLoanReader(readerType: ReaderType, id: string) {
   if (readerType === "ALUNO") {
     return Student.findById(id).select("_id status").lean().exec();

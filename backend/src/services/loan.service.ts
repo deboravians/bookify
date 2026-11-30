@@ -1,6 +1,6 @@
 import { AppError } from "../errors/app.error";
 import { findBookById } from "../repositories/book.repository";
-import { findAllLoans, findLoanReader, insertLoan } from "../repositories/loan.repository";
+import { findAllLoans, findLoanById, findLoanReader, insertLoan } from "../repositories/loan.repository";
 import { validateCreateLoan } from "../validators/loan.validator";
 
 export async function listLoans(search?: unknown) {
@@ -8,6 +8,17 @@ export async function listLoans(search?: unknown) {
     throw new AppError(400, "O parâmetro search deve ser uma string.");
   }
   return findAllLoans(search?.trim());
+}
+
+export async function getLoan(id: string) {
+  if (!/^[a-fA-F0-9]{24}$/.test(id)) {
+    throw new AppError(400, "ID do empréstimo inválido.");
+  }
+  const loan = await findLoanById(id);
+  if (!loan) {
+    throw new AppError(404, "Empréstimo não encontrado.");
+  }
+  return loan;
 }
 
 export async function registerLoan(input: unknown) {

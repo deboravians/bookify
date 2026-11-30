@@ -31,11 +31,8 @@ type ApiListedLoan = Omit<ApiLoan, 'reader' | 'book'> & {
   lossDate?: string
 }
 
-export async function listRegisteredLoans(search = '', signal?: AbortSignal): Promise<Loan[]> {
-  const term = search.trim()
-  const query = term ? '?' + new URLSearchParams({ search: term }) : ''
-  const loans = await apiFetch<ApiListedLoan[]>('/api/loans' + query, { signal })
-  return loans.map((loan) => ({
+function toLoan(loan: ApiListedLoan): Loan {
+  return {
     id: loan._id,
     reader: {
       id: loan.reader?._id ?? '',
@@ -51,7 +48,19 @@ export async function listRegisteredLoans(search = '', signal?: AbortSignal): Pr
     status: loan.status,
     returnDate: loan.returnDate,
     lossDate: loan.lossDate,
-  }))
+  }
+}
+
+export async function listRegisteredLoans(search = '', signal?: AbortSignal): Promise<Loan[]> {
+  const term = search.trim()
+  const query = term ? '?' + new URLSearchParams({ search: term }) : ''
+  const loans = await apiFetch<ApiListedLoan[]>('/api/loans' + query, { signal })
+  return loans.map(toLoan)
+}
+
+export async function getLoan(id: string, signal?: AbortSignal): Promise<Loan> {
+  const { loan } = await apiFetch<{ loan: ApiListedLoan }>(`/api/loans/${encodeURIComponent(id)}`, { signal })
+  return toLoan(loan)
 }
 
 const storageKey = 'bookify:loan-preview'
