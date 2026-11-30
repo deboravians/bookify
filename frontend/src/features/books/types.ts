@@ -9,3 +9,5 @@ export type Book = {
   classification: string
   status: BookStatus
 }
+
+export type BookInput = Omit<Book, 'id' | 'status'>

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { Plus } from 'lucide-react'
+import { ButtonLink } from '@/components/ui/Button/Button'
 import { PageHeader } from '@/components/ui/PageHeader/PageHeader'
 import { SearchInput } from '@/components/ui/SearchInput/SearchInput'
 import { BooksTable } from '../components/BooksTable/BooksTable'
@@ -63,6 +65,12 @@ export function BooksListPage() {
       <PageHeader
         title="Livros Cadastrados"
         description="Consulte o acervo da biblioteca e pesquise por título ou ISBN."
+        action={
+          <ButtonLink to="/livros/novo">
+            <Plus size={16} aria-hidden />
+            Cadastrar Livro
+          </ButtonLink>
+        }
       />
 
       <section className={styles.card} aria-label="Livros cadastrados" aria-busy={result?.term !== term}>

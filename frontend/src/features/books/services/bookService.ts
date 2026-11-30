@@ -1,5 +1,5 @@
 import { apiFetch } from '@/lib/api'
-import type { Book } from '../types'
+import type { Book, BookInput } from '../types'
 
 type ApiBook = Omit<Book, 'id'> & { _id: string }
 
@@ -12,4 +12,12 @@ export async function listBooks(search = '', signal?: AbortSignal): Promise<Book
   const query = term ? '?' + new URLSearchParams({ search: term }) : ''
   const books = await apiFetch<ApiBook[]>('/api/books' + query, { signal })
   return books.map(toBook)
+}
+
+export async function createBook(data: BookInput): Promise<Book> {
+  const { book } = await apiFetch<{ book: ApiBook }>('/api/books', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+  return toBook(book)
 }

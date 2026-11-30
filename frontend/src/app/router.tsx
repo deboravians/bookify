@@ -3,6 +3,7 @@ import { AppLayout } from '@/components/layout/AppLayout/AppLayout'
 import { ProtectedRoute } from '@/features/auth/components/ProtectedRoute'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { BooksListPage } from '@/features/books/pages/BooksListPage'
+import { CreateBookPage } from '@/features/books/pages/CreateBookPage'
 import { ClassificationsListPage } from '@/features/classifications/pages/ClassificationsListPage'
 import { CreateClassificationPage } from '@/features/classifications/pages/CreateClassificationPage'
 import { EditClassificationPage } from '@/features/classifications/pages/EditClassificationPage'
@@ -42,6 +43,7 @@ export const router = createBrowserRouter([
           { path: '/alunos/:id', element: <StudentProfilePage /> },
           { path: '/alunos/:id/editar', element: <EditStudentPage /> },
           { path: '/livros', element: <BooksListPage /> },
+          { path: '/livros/novo', element: <CreateBookPage /> },
           { path: '/emprestimos', element: <LoansListPage /> },
           { path: '/emprestimos/novo', element: <CreateLoanPage /> },
           { path: '/emprestimos/:id', element: <LoanDetailsPage /> },
