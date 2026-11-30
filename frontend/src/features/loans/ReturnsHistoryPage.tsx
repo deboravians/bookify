@@ -75,7 +75,7 @@ export function ReturnsHistoryPage() {
                   <th scope="col">Data do empréstimo</th>
                   <th scope="col">Data da devolução</th>
                   <th scope="col">Status</th>
-                  <th scope="col">Ações</th>
+                  <th scope="col" className={styles.tableActions}>Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -87,7 +87,7 @@ export function ReturnsHistoryPage() {
                     <td>{formatDate(loan.date)}</td>
                     <td>{formatDate(loan.returnDate)}</td>
                     <td><Badge tone="success">Devolvido</Badge></td>
-                    <td>
+                    <td className={styles.tableActions}>
                       <ButtonLink to={`/emprestimos/${loan.id}`} variant="secondary" size="sm"
                         aria-label={`Ver devolução de ${loan.book.title}`}>
                         Ver ficha

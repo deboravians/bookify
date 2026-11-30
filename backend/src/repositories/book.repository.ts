@@ -1,5 +1,5 @@
 import { AppError } from "../errors/app.error";
-import { Book, type BookStatus } from "../models/book.model";
+import { Book } from "../models/book.model";
 import { Loan } from "../models/loan.model";
 import type { BookInput } from "../validators/book.validator";
 
@@ -67,10 +67,14 @@ export async function updateBook(id: string, data: BookInput) {
   }
 }
 
-export async function updateBookStatus(id: string, status: BookStatus) {
-  // Não sobrescreve a reserva feita pelo cadastro de empréstimos.
+export async function updateBookStatus(
+  id: string,
+  status: "DISPONIVEL" | "INATIVO",
+  previousStatus: "DISPONIVEL" | "INATIVO",
+) {
+  // Só altera o estado lido pelo serviço, sem sobrescrever uma reserva de empréstimo.
   return Book.findOneAndUpdate(
-    { _id: id, status: { $ne: "EMPRESTADO" } },
+    { _id: id, status: previousStatus, currentLoan: { $exists: false } },
     { $set: { status } },
     { new: true, runValidators: true },
   ).lean().exec();
