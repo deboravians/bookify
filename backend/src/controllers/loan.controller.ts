@@ -1,9 +1,9 @@
 import type { RequestHandler } from "express";
 import { listLoans, registerLoan } from "../services/loan.service";
 
-export const getLoans: RequestHandler = async (_req, res, next) => {
+export const getLoans: RequestHandler = async (req, res, next) => {
   try {
-    res.status(200).json(await listLoans());
+    res.status(200).json(await listLoans(req.query.search));
   } catch (error: unknown) {
     next(error);
   }

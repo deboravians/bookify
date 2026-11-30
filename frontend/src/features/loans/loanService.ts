@@ -31,8 +31,10 @@ type ApiListedLoan = Omit<ApiLoan, 'reader' | 'book'> & {
   lossDate?: string
 }
 
-export async function listRegisteredLoans(signal?: AbortSignal): Promise<Loan[]> {
-  const loans = await apiFetch<ApiListedLoan[]>('/api/loans', { signal })
+export async function listRegisteredLoans(search = '', signal?: AbortSignal): Promise<Loan[]> {
+  const term = search.trim()
+  const query = term ? '?' + new URLSearchParams({ search: term }) : ''
+  const loans = await apiFetch<ApiListedLoan[]>('/api/loans' + query, { signal })
   return loans.map((loan) => ({
     id: loan._id,
     reader: {

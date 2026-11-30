@@ -3,8 +3,11 @@ import { findBookById } from "../repositories/book.repository";
 import { findAllLoans, findLoanReader, insertLoan } from "../repositories/loan.repository";
 import { validateCreateLoan } from "../validators/loan.validator";
 
-export async function listLoans() {
-  return findAllLoans();
+export async function listLoans(search?: unknown) {
+  if (search !== undefined && typeof search !== "string") {
+    throw new AppError(400, "O parâmetro search deve ser uma string.");
+  }
+  return findAllLoans(search?.trim());
 }
 
 export async function registerLoan(input: unknown) {

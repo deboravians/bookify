@@ -18,29 +18,35 @@ export function LoansListPage() {
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [onlyLate, setOnlyLate] = useState(false)
+  const term = search.trim()
 
   useEffect(() => {
     const controller = new AbortController()
-    listRegisteredLoans(controller.signal)
-      .then((items) => {
-        if (!controller.signal.aborted) setLoans(items)
-      })
-      .catch((failure: unknown) => {
-        if (!controller.signal.aborted) {
-          setError(failure instanceof Error ? failure.message : 'Não foi possível carregar os empréstimos.')
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setIsLoading(false)
-      })
-    return () => controller.abort()
-  }, [])
+    const timer = window.setTimeout(() => {
+      setIsLoading(true)
+      setError('')
+      listRegisteredLoans(term, controller.signal)
+        .then((items) => {
+          if (!controller.signal.aborted) setLoans(items)
+        })
+        .catch((failure: unknown) => {
+          if (!controller.signal.aborted) {
+            setError(failure instanceof Error ? failure.message : 'Não foi possível carregar os empréstimos.')
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setIsLoading(false)
+        })
+    }, term ? 250 : 0)
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [term])
 
-  const term = search.trim().toLocaleLowerCase('pt-BR')
   const currentDate = today()
   const shown = loans.filter((loan) =>
-    (!onlyLate || (!isClosed(loan) && loan.dueDate < currentDate)) &&
-    [loan.book.title, loan.reader.name].some((value) => value.toLocaleLowerCase('pt-BR').includes(term)),
+    !onlyLate || (!isClosed(loan) && loan.dueDate < currentDate),
   )
 
   return (
@@ -50,7 +56,8 @@ export function LoansListPage() {
       />
       <section className={styles.listCard}>
         <div className={styles.toolbar}>
-          <SearchInput aria-label="Buscar por título ou leitor" placeholder="Buscar por título ou leitor..."
+          <SearchInput aria-label="Buscar por título do livro ou nome do aluno ou professor"
+            placeholder="Buscar por título ou nome do leitor..."
             value={search} onChange={(event) => setSearch(event.target.value)} />
           <label className={styles.checkbox}>
             <input type="checkbox" checked={onlyLate} onChange={(event) => setOnlyLate(event.target.checked)} />

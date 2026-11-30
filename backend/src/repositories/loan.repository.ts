@@ -2,6 +2,7 @@ import { Types } from "mongoose";
 import { AppError } from "../errors/app.error";
 import { Loan, type ReaderType } from "../models/loan.model";
 import { Student } from "../models/student.model";
+import { Book } from "../models/book.model";
 import { Teacher } from "../models/teacher.model";
 import type { CreateLoanInput } from "../validators/loan.validator";
 
@@ -19,8 +20,22 @@ type LoanBook = {
   status: string;
 };
 
-export async function findAllLoans() {
-  return Loan.find()
+export async function findAllLoans(search?: string) {
+  const query = Loan.find();
+  if (search) {
+    const pattern = new RegExp(search.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&"), "i");
+    const [books, students, teachers] = await Promise.all([
+      Book.find({ title: pattern }).select("_id").lean().exec(),
+      Student.find({ name: pattern }).select("_id").lean().exec(),
+      Teacher.find({ name: pattern }).select("_id").lean().exec(),
+    ]);
+    query.or([
+      { book: { $in: books.map((book) => book._id) } },
+      { readerType: "ALUNO", reader: { $in: students.map((student) => student._id) } },
+      { readerType: "PROFESSOR", reader: { $in: teachers.map((teacher) => teacher._id) } },
+    ]);
+  }
+  return query
     .sort({ loanDate: -1, _id: -1 })
     .populate<{ reader: LoanReader | null; book: LoanBook | null }>([
       { path: "reader", select: "_id name registration cpf" },
