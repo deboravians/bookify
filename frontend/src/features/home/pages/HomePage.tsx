@@ -76,6 +76,7 @@ export function HomePage() {
                 category="Acervo"
                 icon={BookOpen}
                 description="Um lugar para cada título da biblioteca."
+                to="/livros"
               />
               <ShortcutCard
                 title="Organizar classificações"
