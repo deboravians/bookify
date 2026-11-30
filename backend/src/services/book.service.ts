@@ -1,5 +1,5 @@
 import { AppError } from "../errors/app.error";
-import { findAllBooks, findAvailableBooks, findBookById, findBookLoans, insertBook, updateBook, updateBookStatus } from "../repositories/book.repository";
+import { findAllBooks, findAvailableBooks, findBookById, findBookLoans, hasOngoingBookLoan, insertBook, updateBook, updateBookStatus } from "../repositories/book.repository";
 import { findClassificationById } from "../repositories/classification.repository";
 import { validateBook, validateBookStatus } from "../validators/book.validator";
 
@@ -52,9 +52,22 @@ export async function editBook(id: string, input: unknown) {
 
 export async function changeBookStatus(id: string, input: unknown) {
   validateBookId(id);
-  const book = await updateBookStatus(id, validateBookStatus(input));
-  if (!book) {
+  const status = validateBookStatus(input);
+  if (status === "EMPRESTADO") {
+    throw new AppError(400, "O status EMPRESTADO é definido automaticamente ao registrar um empréstimo.");
+  }
+  if (!await findBookById(id)) {
     throw new AppError(404, "Livro não encontrado.");
+  }
+  if (await hasOngoingBookLoan(id)) {
+    throw new AppError(409, "O status de um livro com empréstimo em andamento não pode ser alterado manualmente.");
+  }
+  const book = await updateBookStatus(id, status);
+  if (!book) {
+    if (!await findBookById(id)) {
+      throw new AppError(404, "Livro não encontrado.");
+    }
+    throw new AppError(409, "O livro está reservado para empréstimo e não pode ter o status alterado.");
   }
   return book;
 }

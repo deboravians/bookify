@@ -1,6 +1,6 @@
 import { model, Schema } from "mongoose";
 
-export const bookStatuses = ["DISPONIVEL", "EXTRAVIADO", "INATIVO"] as const;
+export const bookStatuses = ["DISPONIVEL", "EMPRESTADO", "EXTRAVIADO", "INATIVO"] as const;
 export type BookStatus = typeof bookStatuses[number];
 
 const bookSchema = new Schema({

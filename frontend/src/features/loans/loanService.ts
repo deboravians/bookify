@@ -103,7 +103,14 @@ export async function registerLoan(input: LoanInput): Promise<Loan> {
       loanDate: input.date,
     }),
   })
-  return { ...input, id: loan._id, date: loan.loanDate, dueDate: loan.dueDate, status: loan.status }
+  return {
+    ...input,
+    book: { ...input.book, status: 'EMPRESTADO' },
+    id: loan._id,
+    date: loan.loanDate,
+    dueDate: loan.dueDate,
+    status: loan.status,
+  }
 }
 
 export function extendLoan(id: string, dueDate: string): Loan {

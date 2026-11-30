@@ -52,10 +52,33 @@ export async function findLoanReader(readerType: ReaderType, id: string) {
 }
 
 export async function insertLoan(data: CreateLoanInput & { dueDate: string }) {
+  await Loan.init();
+  const loan = new Loan(data);
+  const book = await Book.findOneAndUpdate(
+    { _id: data.book, status: "DISPONIVEL" },
+    { $set: { status: "EMPRESTADO" } },
+    { new: true, runValidators: true },
+  ).lean().exec();
+  if (!book) {
+    throw new AppError(409, "O livro não está disponível para empréstimo.");
+  }
+
   try {
-    await Loan.init();
-    return await Loan.create(data);
+    await loan.save();
+    return loan;
   } catch (error: unknown) {
+    // Confere o resultado de uma escrita cuja resposta possa ter falhado.
+    const saved = await Loan.findById(loan._id).exec();
+    if (saved) return saved;
+
+    // Um registro legado pode ter ocupado o índice sem atualizar o livro.
+    const ongoing = await Loan.exists({ book: data.book, status: "EM_ANDAMENTO" }).exec();
+    if (!ongoing) {
+      await Book.updateOne(
+        { _id: data.book, status: "EMPRESTADO" },
+        { $set: { status: "DISPONIVEL" } },
+      ).exec();
+    }
     if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) {
       throw new AppError(409, "Este livro já possui um empréstimo em andamento.");
     }
