@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { createBook, getAvailableBooks, getBook, getBooks, patchBookStatus, putBook } from "../controllers/book.controller";
+import { createBook, getAvailableBooks, getBook, getBooks, getBookLoans, patchBookStatus, putBook } from "../controllers/book.controller";
 
 export const bookRoutes = Router();
 
@@ -9,3 +9,4 @@ bookRoutes.get("/available", getAvailableBooks);
 bookRoutes.get("/:id", getBook);
 bookRoutes.put("/:id", putBook);
 bookRoutes.patch("/:id/status", patchBookStatus);
+bookRoutes.get("/:id/loans", getBookLoans);

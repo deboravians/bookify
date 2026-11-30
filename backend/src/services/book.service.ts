@@ -1,5 +1,5 @@
 import { AppError } from "../errors/app.error";
-import { findAllBooks, findAvailableBooks, findBookById, findBookLoans, hasOngoingBookLoan, insertBook, updateBook, updateBookStatus } from "../repositories/book.repository";
+import { findAllBooks, findAvailableBooks, findBookById, hasOngoingBookLoan, insertBook, updateBook, updateBookStatus } from "../repositories/book.repository";
 import { findClassificationById } from "../repositories/classification.repository";
 import { validateBook, validateBookStatus } from "../validators/book.validator";
 
@@ -38,7 +38,7 @@ export async function getBookProfile(id: string) {
   if (!book) {
     throw new AppError(404, "Livro não encontrado.");
   }
-  return { book, loanHistory: await findBookLoans(id) };
+  return { book };
 }
 
 export async function editBook(id: string, input: unknown) {

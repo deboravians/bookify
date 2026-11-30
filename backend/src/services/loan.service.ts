@@ -1,7 +1,7 @@
 import { AppError } from "../errors/app.error";
 import type { ReaderType } from "../models/loan.model";
 import { findBookById } from "../repositories/book.repository";
-import { closeLoan, extendLoanDueDate, findAllLoans, findLoanById, findLoanReader, findLoansByReader, findReturnedLoans, insertLoan } from "../repositories/loan.repository";
+import { closeLoan, extendLoanDueDate, findAllLoans, findLoanById, findLoanReader, findLoansByBook, findLoansByReader, findReturnedLoans, insertLoan } from "../repositories/loan.repository";
 import { todayInFortaleza, validateCloseLoan, validateCreateLoan, validateExtendLoan } from "../validators/loan.validator";
 
 export async function listLoans(search?: unknown) {
@@ -104,4 +104,15 @@ export async function listReaderLoans(readerType: ReaderType, id: string) {
     throw new AppError(404, readerType === "ALUNO" ? "Aluno não encontrado." : "Professor não encontrado.");
   }
   return findLoansByReader(readerType, id);
+}
+
+export async function listBookLoans(id: string) {
+  if (!/^[a-fA-F0-9]{24}$/.test(id)) {
+    throw new AppError(400, "ID do livro inválido.");
+  }
+  const book = await findBookById(id);
+  if (!book) {
+    throw new AppError(404, "Livro não encontrado.");
+  }
+  return findLoansByBook(id);
 }

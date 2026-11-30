@@ -1,4 +1,3 @@
-import { Types } from "mongoose";
 import { AppError } from "../errors/app.error";
 import { Book, type BookStatus } from "../models/book.model";
 import { Loan } from "../models/loan.model";
@@ -41,10 +40,6 @@ export async function migrateBorrowedBookStatuses(): Promise<void> {
 
 export async function findBookById(id: string) {
   return Book.findById(id).lean().exec();
-}
-
-export async function findBookLoans(id: string) {
-  return Book.db.collection("loans").find({ book: new Types.ObjectId(id) }).sort({ _id: -1 }).toArray();
 }
 
 function handleBookWriteError(error: unknown): never {
