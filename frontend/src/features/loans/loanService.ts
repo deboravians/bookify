@@ -130,26 +130,18 @@ export async function extendLoan(id: string, dueDate: string): Promise<Loan> {
   return toLoan(loan)
 }
 
-export function registerReturn(id: string): Loan {
-  const loans = listLoans()
-  const loan = loans.find((item) => item.id === id)
-  if (!loan) throw new Error('Empréstimo não encontrado nesta sessão.')
-  if (loan.lossDate) throw new Error('Este empréstimo já foi encerrado como extraviado.')
-  if (loan.returnDate) return loan
-
-  const updated = { ...loan, returnDate: today() }
-  sessionStorage.setItem(storageKey, JSON.stringify(loans.map((item) => item.id === id ? updated : item)))
-  return updated
+export async function registerReturn(id: string): Promise<Loan> {
+  const { loan } = await apiFetch<{ loan: ApiListedLoan }>(
+    `/api/loans/${encodeURIComponent(id)}/return`,
+    { method: 'PATCH' },
+  )
+  return toLoan(loan)
 }
 
-export function registerLoss(id: string): Loan {
-  const loans = listLoans()
-  const loan = loans.find((item) => item.id === id)
-  if (!loan) throw new Error('Empréstimo não encontrado nesta sessão.')
-  if (loan.returnDate) throw new Error('Este empréstimo já foi devolvido.')
-  if (loan.lossDate) return loan
-
-  const updated = { ...loan, lossDate: today() }
-  sessionStorage.setItem(storageKey, JSON.stringify(loans.map((item) => item.id === id ? updated : item)))
-  return updated
+export async function registerLoss(id: string): Promise<Loan> {
+  const { loan } = await apiFetch<{ loan: ApiListedLoan }>(
+    `/api/loans/${encodeURIComponent(id)}/loss`,
+    { method: 'PATCH' },
+  )
+  return toLoan(loan)
 }

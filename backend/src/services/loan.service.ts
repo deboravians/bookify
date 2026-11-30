@@ -1,7 +1,7 @@
 import { AppError } from "../errors/app.error";
 import { findBookById } from "../repositories/book.repository";
-import { extendLoanDueDate, findAllLoans, findLoanById, findLoanReader, insertLoan } from "../repositories/loan.repository";
-import { validateCreateLoan, validateExtendLoan } from "../validators/loan.validator";
+import { closeLoan, extendLoanDueDate, findAllLoans, findLoanById, findLoanReader, insertLoan } from "../repositories/loan.repository";
+import { todayInFortaleza, validateCloseLoan, validateCreateLoan, validateExtendLoan } from "../validators/loan.validator";
 
 export async function listLoans(search?: unknown) {
   if (search !== undefined && typeof search !== "string") {
@@ -63,4 +63,25 @@ export async function registerLoan(input: unknown) {
   const due = new Date(data.loanDate + "T00:00:00.000Z");
   due.setUTCDate(due.getUTCDate() + 14);
   return insertLoan({ ...data, dueDate: due.toISOString().slice(0, 10) });
+}
+
+async function finishLoan(id: string, input: unknown, status: "DEVOLVIDO" | "EXTRAVIADO") {
+  validateCloseLoan(input);
+  const loan = await getLoan(id);
+  if (loan.status !== "EM_ANDAMENTO" && loan.status !== status) {
+    throw new AppError(409, "Este empréstimo já foi encerrado com outro status.");
+  }
+  const updated = await closeLoan(id, status, todayInFortaleza());
+  if (!updated) {
+    throw new AppError(404, "Empréstimo não encontrado.");
+  }
+  return updated;
+}
+
+export async function registerReturn(id: string, input: unknown) {
+  return finishLoan(id, input, "DEVOLVIDO");
+}
+
+export async function registerLoss(id: string, input: unknown) {
+  return finishLoan(id, input, "EXTRAVIADO");
 }

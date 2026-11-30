@@ -15,7 +15,9 @@ const loanSchema = new Schema({
   book: { type: Schema.Types.ObjectId, ref: "Book", required: true },
   loanDate: { type: String, required: true },
   dueDate: { type: String, required: true },
-  status: { type: String, enum: ["EM_ANDAMENTO"], default: "EM_ANDAMENTO", required: true },
+  returnDate: { type: String },
+  lossDate: { type: String },
+  status: { type: String, enum: ["EM_ANDAMENTO", "DEVOLVIDO", "EXTRAVIADO"], default: "EM_ANDAMENTO", required: true },
 }, { versionKey: false });
 
 // Impede dois registros em andamento para o mesmo livro, inclusive em requisições simultâneas.

@@ -10,6 +10,7 @@ const bookSchema = new Schema({
   publicationYear: { type: Number, required: true },
   classification: { type: Schema.Types.ObjectId, ref: "Classification", required: true, index: true },
   status: { type: String, enum: bookStatuses, default: "DISPONIVEL", required: true },
+  currentLoan: { type: Schema.Types.ObjectId, ref: "Loan", select: false },
 }, { versionKey: false });
 
 export const Book = model("Book", bookSchema);

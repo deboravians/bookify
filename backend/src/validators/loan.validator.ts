@@ -61,3 +61,10 @@ export function validateExtendLoan(input: unknown): string {
   }
   return dueDate;
 }
+
+export function validateCloseLoan(input: unknown): void {
+  if (input === undefined) return;
+  if (typeof input !== "object" || input === null || Array.isArray(input) || Object.keys(input).length > 0) {
+    throw new AppError(400, "Não envie campos no corpo da requisição. A data do registro é definida pelo sistema.");
+  }
+}

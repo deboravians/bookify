@@ -78,7 +78,7 @@ export async function insertLoan(data: CreateLoanInput & { dueDate: string }) {
   const loan = new Loan(data);
   const book = await Book.findOneAndUpdate(
     { _id: data.book, status: "DISPONIVEL" },
-    { $set: { status: "EMPRESTADO" } },
+    { $set: { status: "EMPRESTADO", currentLoan: loan._id } },
     { new: true, runValidators: true },
   ).lean().exec();
   if (!book) {
@@ -94,16 +94,58 @@ export async function insertLoan(data: CreateLoanInput & { dueDate: string }) {
     if (saved) return saved;
 
     // Um registro legado pode ter ocupado o índice sem atualizar o livro.
-    const ongoing = await Loan.exists({ book: data.book, status: "EM_ANDAMENTO" }).exec();
-    if (!ongoing) {
-      await Book.updateOne(
-        { _id: data.book, status: "EMPRESTADO" },
-        { $set: { status: "DISPONIVEL" } },
-      ).exec();
-    }
+    const ongoing = await Loan.findOne({ book: data.book, status: "EM_ANDAMENTO" }).select("_id").lean().exec();
+    await Book.updateOne(
+      { _id: data.book, status: "EMPRESTADO", currentLoan: loan._id },
+      ongoing
+        ? { $set: { currentLoan: ongoing._id } }
+        : { $set: { status: "DISPONIVEL" }, $unset: { currentLoan: 1 } },
+    ).exec();
     if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) {
       throw new AppError(409, "Este livro já possui um empréstimo em andamento.");
     }
     throw error;
   }
+}
+
+export async function closeLoan(id: string, status: "DEVOLVIDO" | "EXTRAVIADO", date: string) {
+  let loan = await Loan.findById(id).lean().exec();
+  if (!loan) return null;
+
+  if (loan.status === "EM_ANDAMENTO") {
+    // Empréstimos anteriores a currentLoan recebem o vínculo ao serem encerrados.
+    await Book.updateOne(
+      { _id: loan.book, status: "EMPRESTADO", currentLoan: { $exists: false } },
+      { $set: { currentLoan: loan._id } },
+    ).exec();
+    const ownsBook = await Book.exists({
+      _id: loan.book, status: "EMPRESTADO", currentLoan: loan._id,
+    }).exec();
+    if (ownsBook) {
+      const updated = await Loan.findOneAndUpdate(
+        { _id: id, status: "EM_ANDAMENTO" },
+        { $set: { status, ...(status === "DEVOLVIDO" ? { returnDate: date } : { lossDate: date }) } },
+        { new: true, runValidators: true },
+      ).lean().exec();
+      loan = updated ?? await Loan.findById(id).lean().exec();
+    } else {
+      loan = await Loan.findById(id).lean().exec();
+      if (loan?.status === "EM_ANDAMENTO") {
+        throw new AppError(409, "O livro não está vinculado a este empréstimo. Recarregue a ficha e verifique o status do livro.");
+      }
+    }
+  }
+
+  if (!loan) return null;
+  if (loan.status !== status) {
+    throw new AppError(409, "Este empréstimo já foi encerrado com outro status.");
+  }
+
+  // A repetição conclui uma atualização interrompida sem alterar a data ou um novo empréstimo.
+  await Book.updateOne(
+    { _id: loan.book, status: "EMPRESTADO", currentLoan: loan._id },
+    { $set: { status: status === "DEVOLVIDO" ? "DISPONIVEL" : "EXTRAVIADO" }, $unset: { currentLoan: 1 } },
+    { runValidators: true },
+  ).exec();
+  return findLoanById(id);
 }

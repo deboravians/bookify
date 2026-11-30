@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import { extendLoan, getLoan, listLoans, registerLoan } from "../services/loan.service";
+import { extendLoan, getLoan, listLoans, registerLoan, registerLoss, registerReturn } from "../services/loan.service";
 
 export const getLoans: RequestHandler = async (req, res, next) => {
   try {
@@ -30,6 +30,24 @@ export const patchLoanDueDate: RequestHandler<{ id: string }> = async (req, res,
   try {
     const loan = await extendLoan(req.params.id, req.body);
     res.status(200).json({ message: "Prazo de devolução estendido com sucesso.", loan });
+  } catch (error: unknown) {
+    next(error);
+  }
+};
+
+export const patchLoanReturn: RequestHandler<{ id: string }> = async (req, res, next) => {
+  try {
+    const loan = await registerReturn(req.params.id, req.body);
+    res.status(200).json({ message: "Devolução registrada com sucesso.", loan });
+  } catch (error: unknown) {
+    next(error);
+  }
+};
+
+export const patchLoanLoss: RequestHandler<{ id: string }> = async (req, res, next) => {
+  try {
+    const loan = await registerLoss(req.params.id, req.body);
+    res.status(200).json({ message: "Extravio registrado com sucesso.", loan });
   } catch (error: unknown) {
     next(error);
   }
