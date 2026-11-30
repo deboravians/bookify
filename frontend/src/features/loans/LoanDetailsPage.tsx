@@ -139,7 +139,8 @@ export function LoanDetailsPage() {
         title="Ficha do Empréstimo"
         description="Informações completas do registro e prazos de devolução"
         action={
-          <ButtonLink to="/emprestimos" variant="secondary" size="sm">
+          <ButtonLink to={loan.status === 'DEVOLVIDO' || loan.status === 'EXTRAVIADO' ? '/devolucoes' : '/emprestimos'}
+            variant="secondary" size="sm">
             <ArrowLeft size={14} aria-hidden />
             Voltar à lista
           </ButtonLink>
