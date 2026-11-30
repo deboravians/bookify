@@ -3,6 +3,8 @@ import { ButtonLink } from '@/components/ui/Button/Button'
 import { SearchInput } from '@/components/ui/SearchInput/SearchInput'
 import { Badge } from '@/components/ui/Badge/Badge'
 import { PageHeader } from '@/components/ui/PageHeader/PageHeader'
+import { Pagination } from '@/components/ui/Pagination/Pagination'
+import { usePagination } from '@/hooks/usePagination'
 import { formatDate, listRegisteredReturns, type ReturnedLoan } from './loanService'
 import styles from './Loans.module.css'
 
@@ -43,6 +45,7 @@ export function ReturnsHistoryPage() {
   const isLoading = result?.term !== term
   const returns = result?.term === term ? result.items : []
   const error = result?.term === term ? result.error : null
+  const pagination = usePagination(returns, term)
 
   return (
     <>
@@ -65,39 +68,42 @@ export function ReturnsHistoryPage() {
         ) : error ? (
           <p className={styles.message} role="alert">{error}</p>
         ) : returns.length > 0 ? (
-          <div className={styles.tableWrapper}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th scope="col">Livro</th>
-                  <th scope="col">ISBN</th>
-                  <th scope="col">Leitor</th>
-                  <th scope="col">Data do empréstimo</th>
-                  <th scope="col">Data da devolução</th>
-                  <th scope="col">Status</th>
-                  <th scope="col" className={styles.tableActions}>Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                {returns.map((loan) => (
-                  <tr key={loan.id}>
-                    <td>{loan.book.title}</td>
-                    <td>{loan.book.isbn || '-'}</td>
-                    <td>{loan.reader.name}</td>
-                    <td>{formatDate(loan.date)}</td>
-                    <td>{formatDate(loan.returnDate)}</td>
-                    <td><Badge tone="success">Devolvido</Badge></td>
-                    <td className={styles.tableActions}>
-                      <ButtonLink to={`/emprestimos/${loan.id}`} variant="secondary" size="sm"
-                        aria-label={`Ver devolução de ${loan.book.title}`}>
-                        Ver ficha
-                      </ButtonLink>
-                    </td>
+          <>
+            <div className={styles.tableWrapper}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th scope="col">Livro</th>
+                    <th scope="col">ISBN</th>
+                    <th scope="col">Leitor</th>
+                    <th scope="col">Data do empréstimo</th>
+                    <th scope="col">Data da devolução</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" className={styles.tableActions}>Ações</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {pagination.pageItems.map((loan) => (
+                    <tr key={loan.id}>
+                      <td>{loan.book.title}</td>
+                      <td>{loan.book.isbn || '-'}</td>
+                      <td>{loan.reader.name}</td>
+                      <td>{formatDate(loan.date)}</td>
+                      <td>{formatDate(loan.returnDate)}</td>
+                      <td><Badge tone="success">Devolvido</Badge></td>
+                      <td className={styles.tableActions}>
+                        <ButtonLink to={`/emprestimos/${loan.id}`} variant="secondary" size="sm"
+                          aria-label={`Ver devolução de ${loan.book.title}`}>
+                          Ver ficha
+                        </ButtonLink>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Pagination pagination={pagination} label="Paginação de devoluções" />
+          </>
         ) : (
           <p className={styles.message}>
             {term ? 'Nenhuma devolução encontrada para a busca.' : 'Nenhuma devolução registrada.'}

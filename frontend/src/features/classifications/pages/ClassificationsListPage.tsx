@@ -3,7 +3,9 @@ import { Plus, Trash2 } from 'lucide-react'
 import { ButtonLink } from '@/components/ui/Button/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog/ConfirmDialog'
 import { PageHeader } from '@/components/ui/PageHeader/PageHeader'
+import { Pagination } from '@/components/ui/Pagination/Pagination'
 import { SearchInput } from '@/components/ui/SearchInput/SearchInput'
+import { usePagination } from '@/hooks/usePagination'
 import { ClassificationsTable } from '../components/ClassificationsTable/ClassificationsTable'
 import { deleteClassification, listClassifications } from '../services/classificationService'
 import type { Classification } from '../types'
@@ -12,6 +14,7 @@ import styles from './ClassificationsListPage.module.css'
 export function ClassificationsListPage() {
   const [classifications, setClassifications] = useState<Classification[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [loadedTerm, setLoadedTerm] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [revision, setRevision] = useState(0)
   const [search, setSearch] = useState('')
@@ -21,6 +24,7 @@ export function ClassificationsListPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const term = search.trim()
+  const pagination = usePagination(loadedTerm === term ? classifications : [], term)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -35,7 +39,10 @@ export function ClassificationsListPage() {
           if (!controller.signal.aborted) setLoadError(error.message)
         })
         .finally(() => {
-          if (!controller.signal.aborted) setIsLoading(false)
+          if (!controller.signal.aborted) {
+            setLoadedTerm(term)
+            setIsLoading(false)
+          }
         })
     }, term ? 250 : 0)
 
@@ -66,7 +73,7 @@ export function ClassificationsListPage() {
   }
 
   function renderContent() {
-    if (isLoading) return <p className={styles.message}>Carregando classificações...</p>
+    if (isLoading || loadedTerm !== term) return <p className={styles.message}>Carregando classificações...</p>
     if (loadError) return <p className={styles.message} role="alert">{loadError}</p>
     if (classifications.length === 0) {
       return (
@@ -78,7 +85,10 @@ export function ClassificationsListPage() {
       )
     }
     return (
-      <ClassificationsTable classifications={classifications} onDelete={setToDelete} />
+      <>
+        <ClassificationsTable classifications={pagination.pageItems} onDelete={setToDelete} />
+        <Pagination pagination={pagination} label="Paginação de classificações" />
+      </>
     )
   }
 
