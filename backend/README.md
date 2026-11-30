@@ -67,7 +67,6 @@ Essa rota indica que o servidor HTTP está respondendo;
 | `npm run typecheck` | Verificação de tipos sem gerar arquivos |
 | `npm run build` | Verificação de tipos e compilação para `dist/` |
 | `npm start` | Execução da aplicação compilada |
-| `npm test` | Compilação e execução dos testes automatizados |
 
 Para executar a versão compilada:
 
@@ -75,3 +74,35 @@ Para executar a versão compilada:
 npm run build
 npm start
 ```
+
+## Povoação com dados fictícios
+
+Na pasta `backend/`, use:
+
+```sh
+npm run seed:preview
+npm run seed
+```
+
+O primeiro comando valida os dados e mostra o resumo sem conectar ao MongoDB.
+O segundo utiliza `MONGODB_URI` do `.env` (ou o banco local `bookify`)
+e insere os registros. Execute a população inicial com a API parada.
+
+| Entidade | Quantidade / situações |
+| --- | --- |
+| Alunos | 30: 24 ativos e 6 inativos |
+| Professores | 30: 24 ativos e 6 inativos |
+| Classificações | 20, com códigos de DEMO-001 a DEMO-020 |
+| Livros | 30: 20 emprestados, 4 disponíveis, 3 inativos e 3 extraviados |
+| Empréstimos em andamento | 20: alunos e professores ativos, com casos em dia, atrasados e com prazo estendido |
+| Devoluções | 20: antes, no dia e depois do prazo previsto |
+| Extravios | 3, associados aos livros extraviados |
+
+As datas são relativas ao dia da primeira execução, no fuso de Fortaleza.
+Para definir a data de referência de um lote novo:
+
+```sh
+npm run seed -- --date=2026-11-30
+```
+
+Não é aceita data futura. Uma nova data não reinicia nem substitui um lote existente.
