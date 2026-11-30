@@ -36,3 +36,11 @@ export async function updateBook(id: string, data: BookInput): Promise<Book> {
   })
   return toBook(book)
 }
+
+export async function setBookActive(id: string, active: boolean): Promise<Book> {
+  const { book } = await apiFetch<{ book: ApiBook }>(`/api/books/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status: active ? 'DISPONIVEL' : 'INATIVO' }),
+  })
+  return toBook(book)
+}

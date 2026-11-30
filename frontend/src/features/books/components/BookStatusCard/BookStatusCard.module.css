@@ -16,3 +16,9 @@
   color: var(--color-text-muted);
   text-transform: uppercase;
 }
+
+.message {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-align: center;
+}

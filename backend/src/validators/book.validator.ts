@@ -33,7 +33,11 @@ export function validateBook(input: unknown): BookInput {
 }
 
 export function validateBookStatus(input: unknown): BookStatus {
-  const status = typeof input === "object" && input !== null && "status" in input ? input.status : undefined;
+  if (typeof input !== "object" || input === null || Array.isArray(input) ||
+      Object.keys(input).some((key) => key !== "status")) {
+    throw new AppError(400, "Envie apenas o campo status.");
+  }
+  const { status } = input as Record<string, unknown>;
   const validStatus = bookStatuses.find((value) => value === status);
   if (!validStatus) {
     throw new AppError(400, "Status do livro inválido.");

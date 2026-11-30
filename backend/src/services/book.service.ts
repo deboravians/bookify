@@ -56,18 +56,31 @@ export async function changeBookStatus(id: string, input: unknown) {
   if (status === "EMPRESTADO") {
     throw new AppError(400, "O status EMPRESTADO é definido automaticamente ao registrar um empréstimo.");
   }
-  if (!await findBookById(id)) {
+  if (status === "EXTRAVIADO") {
+    throw new AppError(400, "O status EXTRAVIADO é definido automaticamente ao registrar um extravio.");
+  }
+  const current = await findBookById(id);
+  if (!current) {
     throw new AppError(404, "Livro não encontrado.");
   }
   if (await hasOngoingBookLoan(id)) {
     throw new AppError(409, "O status de um livro com empréstimo em andamento não pode ser alterado manualmente.");
   }
-  const book = await updateBookStatus(id, status);
+  if (current.status === "EMPRESTADO") {
+    throw new AppError(409, "Registre a devolução antes de inativar o livro emprestado.");
+  }
+  if (current.status === "EXTRAVIADO") {
+    throw new AppError(409, "Livros extraviados não podem ser inativados ou reativados.");
+  }
+  if (current.status !== "DISPONIVEL" && current.status !== "INATIVO") {
+    throw new AppError(409, "Somente livros disponíveis ou inativos podem ter o status alterado manualmente.");
+  }
+  const book = await updateBookStatus(id, status, current.status);
   if (!book) {
     if (!await findBookById(id)) {
       throw new AppError(404, "Livro não encontrado.");
     }
-    throw new AppError(409, "O livro está reservado para empréstimo e não pode ter o status alterado.");
+    throw new AppError(409, "O status do livro foi alterado ou reservado por outra operação. Recarregue a ficha antes de tentar novamente.");
   }
   return book;
 }
