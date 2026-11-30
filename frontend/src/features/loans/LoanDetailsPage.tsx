@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
-import { CalendarDays, RotateCcw, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, CalendarDays, RotateCcw, TriangleAlert } from 'lucide-react'
 import { ButtonLink } from '@/components/ui/Button/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog/ConfirmDialog'
 import { PageHeader } from '@/components/ui/PageHeader/PageHeader'
@@ -121,7 +121,10 @@ export function LoanDetailsPage() {
     return (
       <div className={styles.message}>
         <p role="alert">{error ?? 'Não foi possível carregar o empréstimo.'}</p>
-        <ButtonLink to="/emprestimos" variant="secondary" size="sm">Voltar à lista</ButtonLink>
+        <ButtonLink to="/emprestimos" variant="secondary" size="sm">
+          <ArrowLeft size={14} aria-hidden />
+          Voltar à lista
+        </ButtonLink>
       </div>
     )
   }
@@ -135,7 +138,12 @@ export function LoanDetailsPage() {
       <PageHeader
         title="Ficha do Empréstimo"
         description="Informações completas do registro e prazos de devolução"
-        action={<ButtonLink to="/emprestimos" variant="secondary" size="sm">Voltar à lista</ButtonLink>}
+        action={
+          <ButtonLink to="/emprestimos" variant="secondary" size="sm">
+            <ArrowLeft size={14} aria-hidden />
+            Voltar à lista
+          </ButtonLink>
+        }
       />
       <div className={styles.grid}>
         <LoanInfoCard loan={loan} />

@@ -1,6 +1,12 @@
 import { AppError } from "../errors/app.error";
 import type { StudentStatus } from "../models/student.model";
 
+export function validateStudentId(id: string): void {
+  if (!/^[a-fA-F0-9]{24}$/.test(id)) {
+    throw new AppError(400, "ID do aluno inválido.");
+  }
+}
+
 export function validateStudentStatus(body: unknown): StudentStatus {
   if (!isObject(body) || (body.status !== "ATIVO" && body.status !== "INATIVO")) {
     throw new AppError(400, "O status deve ser ATIVO ou INATIVO.");

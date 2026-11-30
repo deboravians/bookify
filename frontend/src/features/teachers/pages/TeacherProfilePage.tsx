@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { SquarePen } from 'lucide-react'
+import { ArrowLeft, SquarePen } from 'lucide-react'
 import { ButtonLink } from '@/components/ui/Button/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog/ConfirmDialog'
 import { PageHeader } from '@/components/ui/PageHeader/PageHeader'
+import { LoanHistoryTable } from '@/features/loans/components/LoanHistoryTable/LoanHistoryTable'
 import { TeacherInfoCard } from '../components/TeacherInfoCard/TeacherInfoCard'
 import { TeacherStatusCard } from '../components/TeacherStatusCard/TeacherStatusCard'
 import { getTeacher, setTeacherActive } from '../services/teacherService'
@@ -24,13 +25,13 @@ export function TeacherProfilePage() {
   const [statusError, setStatusError] = useState<string | null>(null)
 
   useEffect(() => {
-    let ignore = false
-    getTeacher(id)
+    const controller = new AbortController()
+    getTeacher(id, controller.signal)
       .then((teacher) => {
-        if (!ignore) setResult({ id, teacher, error: null })
+        if (!controller.signal.aborted) setResult({ id, teacher, error: null })
       })
       .catch((error: unknown) => {
-        if (!ignore) {
+        if (!controller.signal.aborted) {
           setResult({
             id,
             teacher: null,
@@ -39,9 +40,7 @@ export function TeacherProfilePage() {
         }
       })
 
-    return () => {
-      ignore = true
-    }
+    return () => controller.abort()
   }, [id])
 
   function closeConfirm() {
@@ -83,12 +82,18 @@ export function TeacherProfilePage() {
     <>
       <PageHeader
         title="Perfil do Leitor"
-        description="Informações completas do professor"
+        description="Informações completas e histórico do professor"
         action={
-          <ButtonLink to={`/professores/${teacher.id}/editar`} variant="secondary" size="sm">
-            <SquarePen size={14} aria-hidden />
-            Editar Dados
-          </ButtonLink>
+          <div className={styles.actions}>
+            <ButtonLink to="/professores" variant="secondary" size="sm">
+              <ArrowLeft size={14} aria-hidden />
+              Voltar à lista
+            </ButtonLink>
+            <ButtonLink to={`/professores/${teacher.id}/editar`} variant="secondary" size="sm">
+              <SquarePen size={14} aria-hidden />
+              Editar Dados
+            </ButtonLink>
+          </div>
         }
       />
       <div className={styles.grid}>
@@ -99,6 +104,8 @@ export function TeacherProfilePage() {
           disabled={isSavingStatus}
         />
       </div>
+
+      <LoanHistoryTable readerType="PROFESSOR" readerId={teacher.id} />
 
       {confirmOpen &&
         (teacher.active ? (

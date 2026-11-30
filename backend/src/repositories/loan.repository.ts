@@ -182,3 +182,13 @@ export async function findReturnedLoans(search?: string) {
     ])
     .lean().exec();
 }
+
+export async function findLoansByReader(readerType: ReaderType, reader: string) {
+  return Loan.find({ readerType, reader })
+    .sort({ loanDate: -1, _id: -1 })
+    .populate<{ reader: LoanReader | null; book: LoanBook | null }>([
+      { path: "reader", select: "_id name registration cpf" },
+      { path: "book", select: "_id title isbn status" },
+    ])
+    .lean().exec();
+}

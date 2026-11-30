@@ -67,6 +67,16 @@ export async function listRegisteredReturns(search = '', signal?: AbortSignal): 
   return loans.map((loan) => ({ ...toLoan(loan), returnDate: loan.returnDate }))
 }
 
+export async function getReaderLoans(
+  readerType: 'ALUNO' | 'PROFESSOR', readerId: string, signal?: AbortSignal,
+): Promise<Loan[]> {
+  const resource = readerType === 'ALUNO' ? 'students' : 'teachers'
+  const loans = await apiFetch<ApiListedLoan[]>(
+    `/api/${resource}/${encodeURIComponent(readerId)}/loans`, { signal },
+  )
+  return loans.map(toLoan)
+}
+
 export async function getLoan(id: string, signal?: AbortSignal): Promise<Loan> {
   const { loan } = await apiFetch<{ loan: ApiListedLoan }>(`/api/loans/${encodeURIComponent(id)}`, { signal })
   return toLoan(loan)
