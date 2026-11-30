@@ -2,11 +2,16 @@ import styles from './Logo.module.css'
 
 type LogoProps = {
   variant?: 'light' | 'dark'
+  compact?: boolean
 }
 
-export function Logo({ variant = 'light' }: LogoProps) {
+export function Logo({ variant = 'light', compact = false }: LogoProps) {
   return (
-    <div className={`${styles.logo} ${styles[variant]}`}>
+    <div
+      className={[styles.logo, styles[variant], compact && styles.compact].filter(Boolean).join(' ')}
+      role={compact ? 'img' : undefined}
+      aria-label={compact ? 'Bookify' : undefined}
+    >
       <svg className={styles.mark} viewBox="0 0 36 40" fill="none" aria-hidden="true">
         <path
           fill="currentColor"
@@ -16,7 +21,7 @@ export function Logo({ variant = 'light' }: LogoProps) {
         />
         <path className={styles.spine} d="M2 3h3v35H2z" />
       </svg>
-      <span className={styles.name}>Bookify</span>
+      {!compact && <span className={styles.name}>Bookify</span>}
     </div>
   )
 }

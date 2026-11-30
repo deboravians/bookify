@@ -64,7 +64,7 @@ export function Sidebar() {
   return (
     <aside className={styles.sidebar}>
       <div className={styles.brand}>
-        <Logo variant="dark" />
+        <Logo compact />
       </div>
 
       <nav className={styles.nav} aria-label="Menu principal">

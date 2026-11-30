@@ -77,7 +77,7 @@ export function ReturnsHistoryPage() {
                     <th scope="col">ISBN</th>
                     <th scope="col">Leitor</th>
                     <th scope="col">Data do empréstimo</th>
-                    <th scope="col">Data de devolução/extravio</th>
+                    <th scope="col">Data de encerramento</th>
                     <th scope="col">Status</th>
                     <th scope="col" className={styles.tableActions}>Ações</th>
                   </tr>
