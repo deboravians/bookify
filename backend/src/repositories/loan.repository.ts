@@ -53,6 +53,19 @@ export async function findLoanById(id: string) {
     .lean().exec();
 }
 
+export async function extendLoanDueDate(id: string, dueDate: string) {
+  return Loan.findOneAndUpdate(
+    { _id: id, status: "EM_ANDAMENTO", dueDate: { $lt: dueDate } },
+    { $set: { dueDate } },
+    { new: true, runValidators: true },
+  )
+    .populate<{ reader: LoanReader | null; book: LoanBook | null }>([
+      { path: "reader", select: "_id name registration cpf" },
+      { path: "book", select: "_id title isbn status" },
+    ])
+    .lean().exec();
+}
+
 export async function findLoanReader(readerType: ReaderType, id: string) {
   if (readerType === "ALUNO") {
     return Student.findById(id).select("_id status").lean().exec();

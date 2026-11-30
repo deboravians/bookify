@@ -122,17 +122,12 @@ export async function registerLoan(input: LoanInput): Promise<Loan> {
   }
 }
 
-export function extendLoan(id: string, dueDate: string): Loan {
-  const loans = listLoans()
-  const loan = loans.find((item) => item.id === id)
-  if (!loan) throw new Error('Empréstimo não encontrado nesta sessão.')
-  if (loan.returnDate || loan.lossDate) throw new Error('Este empréstimo já foi encerrado.')
-  if (!dueDate || dueDate <= loan.dueDate) {
-    throw new Error('Informe uma data posterior ao prazo atual.')
-  }
-  const updated = { ...loan, dueDate }
-  sessionStorage.setItem(storageKey, JSON.stringify(loans.map((item) => item.id === id ? updated : item)))
-  return updated
+export async function extendLoan(id: string, dueDate: string): Promise<Loan> {
+  const { loan } = await apiFetch<{ loan: ApiListedLoan }>(
+    `/api/loans/${encodeURIComponent(id)}/due-date`,
+    { method: 'PATCH', body: JSON.stringify({ dueDate }) },
+  )
+  return toLoan(loan)
 }
 
 export function registerReturn(id: string): Loan {

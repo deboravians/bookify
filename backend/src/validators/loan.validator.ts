@@ -45,3 +45,19 @@ export function validateCreateLoan(input: unknown): CreateLoanInput {
   }
   return { readerType: validReaderType, reader, book, loanDate };
 }
+
+export function validateExtendLoan(input: unknown): string {
+  if (typeof input !== "object" || input === null || Array.isArray(input) ||
+      Object.keys(input).some((key) => key !== "dueDate")) {
+    throw new AppError(400, "Envie apenas a nova data de devolução no campo dueDate.");
+  }
+  const { dueDate } = input as Record<string, unknown>;
+  if (typeof dueDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
+    throw new AppError(400, "Informe a nova data de devolução no formato YYYY-MM-DD.");
+  }
+  const date = new Date(dueDate + "T00:00:00.000Z");
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== dueDate) {
+    throw new AppError(400, "Nova data de devolução inválida.");
+  }
+  return dueDate;
+}

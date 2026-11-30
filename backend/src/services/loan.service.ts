@@ -1,7 +1,7 @@
 import { AppError } from "../errors/app.error";
 import { findBookById } from "../repositories/book.repository";
-import { findAllLoans, findLoanById, findLoanReader, insertLoan } from "../repositories/loan.repository";
-import { validateCreateLoan } from "../validators/loan.validator";
+import { extendLoanDueDate, findAllLoans, findLoanById, findLoanReader, insertLoan } from "../repositories/loan.repository";
+import { validateCreateLoan, validateExtendLoan } from "../validators/loan.validator";
 
 export async function listLoans(search?: unknown) {
   if (search !== undefined && typeof search !== "string") {
@@ -19,6 +19,26 @@ export async function getLoan(id: string) {
     throw new AppError(404, "Empréstimo não encontrado.");
   }
   return loan;
+}
+
+export async function extendLoan(id: string, input: unknown) {
+  const dueDate = validateExtendLoan(input);
+  const loan = await getLoan(id);
+  if (loan.status !== "EM_ANDAMENTO") {
+    throw new AppError(409, "Somente empréstimos em andamento podem ter o prazo estendido.");
+  }
+  if (dueDate <= loan.dueDate) {
+    throw new AppError(400, "Informe uma data posterior ao prazo atual.");
+  }
+  const updated = await extendLoanDueDate(id, dueDate);
+  if (!updated) {
+    const current = await getLoan(id);
+    if (current.status !== "EM_ANDAMENTO") {
+      throw new AppError(409, "Este empréstimo já foi encerrado.");
+    }
+    throw new AppError(409, "O prazo foi alterado por outra operação. Recarregue a ficha e informe uma data posterior ao prazo atual.");
+  }
+  return updated;
 }
 
 export async function registerLoan(input: unknown) {
