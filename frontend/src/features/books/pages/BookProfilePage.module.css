@@ -1,3 +1,9 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
 .grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 14rem;

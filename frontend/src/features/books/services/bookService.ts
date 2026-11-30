@@ -28,3 +28,11 @@ export async function createBook(data: BookInput): Promise<Book> {
   })
   return toBook(book)
 }
+
+export async function updateBook(id: string, data: BookInput): Promise<Book> {
+  const { book } = await apiFetch<{ book: ApiBook }>(`/api/books/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  })
+  return toBook(book)
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, SquarePen } from 'lucide-react'
 import { ButtonLink } from '@/components/ui/Button/Button'
 import { PageHeader } from '@/components/ui/PageHeader/PageHeader'
 import { LoanHistoryTable } from '@/features/loans/components/LoanHistoryTable/LoanHistoryTable'
@@ -64,7 +64,15 @@ export function BookProfilePage() {
       <PageHeader
         title="Ficha do Livro"
         description="Informações cadastrais e histórico de empréstimos e devoluções"
-        action={back}
+        action={
+          <div className={styles.actions}>
+            {back}
+            <ButtonLink to={`/livros/${book.id}/editar`} variant="secondary" size="sm">
+              <SquarePen size={14} aria-hidden />
+              Editar Dados
+            </ButtonLink>
+          </div>
+        }
       />
       <div className={styles.grid}>
         <BookInfoCard book={book} />

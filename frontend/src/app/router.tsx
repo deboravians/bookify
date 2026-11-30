@@ -5,6 +5,7 @@ import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { BooksListPage } from '@/features/books/pages/BooksListPage'
 import { CreateBookPage } from '@/features/books/pages/CreateBookPage'
 import { BookProfilePage } from '@/features/books/pages/BookProfilePage'
+import { EditBookPage } from '@/features/books/pages/EditBookPage'
 import { ClassificationsListPage } from '@/features/classifications/pages/ClassificationsListPage'
 import { CreateClassificationPage } from '@/features/classifications/pages/CreateClassificationPage'
 import { EditClassificationPage } from '@/features/classifications/pages/EditClassificationPage'
@@ -46,6 +47,7 @@ export const router = createBrowserRouter([
           { path: '/livros', element: <BooksListPage /> },
           { path: '/livros/novo', element: <CreateBookPage /> },
           { path: '/livros/:id', element: <BookProfilePage /> },
+          { path: '/livros/:id/editar', element: <EditBookPage /> },
           { path: '/emprestimos', element: <LoansListPage /> },
           { path: '/emprestimos/novo', element: <CreateLoanPage /> },
           { path: '/emprestimos/:id', element: <LoanDetailsPage /> },
