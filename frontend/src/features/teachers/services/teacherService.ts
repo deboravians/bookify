@@ -26,8 +26,10 @@ export async function listTeachers(search = ''): Promise<Teacher[]> {
   return teachers.map(toTeacher)
 }
 
-export async function getTeacher(id: string): Promise<Teacher> {
-  const response = await apiFetch<{ teacher: ApiTeacher }>(`/api/teachers/${id}`)
+export async function getTeacher(id: string, signal?: AbortSignal): Promise<Teacher> {
+  const response = await apiFetch<{ teacher: ApiTeacher }>(
+    `/api/teachers/${encodeURIComponent(id)}`, { signal },
+  )
   return toTeacher(response.teacher)
 }
 

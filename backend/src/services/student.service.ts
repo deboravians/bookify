@@ -1,5 +1,5 @@
-import { findAllStudents, insertStudent, updateStudent, updateStudentStatus } from "../repositories/student.repository";
-import { validateCreateStudent, validateStudentStatus } from "../validators/student.validator";
+import { findAllStudents, findStudentById, insertStudent, updateStudent, updateStudentStatus } from "../repositories/student.repository";
+import { validateCreateStudent, validateStudentId, validateStudentStatus } from "../validators/student.validator";
 import { AppError } from "../errors/app.error";
 
 export async function listStudents(search?: unknown) {
@@ -10,6 +10,16 @@ export async function listStudents(search?: unknown) {
   return findAllStudents(search?.trim());
 }
 
+export async function getStudent(id: string) {
+  validateStudentId(id);
+
+  const student = await findStudentById(id);
+  if (!student) {
+    throw new AppError(404, "Aluno não encontrado.");
+  }
+  return student;
+}
+
 export async function registerStudent(input: unknown) {
   const data = validateCreateStudent(input);
 
@@ -17,9 +27,7 @@ export async function registerStudent(input: unknown) {
 }
 
 export async function editStudent(id: string, input: unknown) {
-  if (!/^[a-fA-F0-9]{24}$/.test(id)) {
-    throw new AppError(400, "ID do aluno inválido.");
-  }
+  validateStudentId(id);
 
   const data = validateCreateStudent(input);
   const student = await updateStudent(id, data);
@@ -30,9 +38,7 @@ export async function editStudent(id: string, input: unknown) {
 }
 
 export async function changeStudentStatus(id: string, input: unknown) {
-  if (!/^[a-fA-F0-9]{24}$/.test(id)) {
-    throw new AppError(400, "ID do aluno inválido.");
-  }
+  validateStudentId(id);
 
   const status = validateStudentStatus(input);
   const student = await updateStudentStatus(id, status);

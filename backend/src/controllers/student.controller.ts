@@ -1,5 +1,6 @@
-﻿import type { RequestHandler } from "express";
-import { changeStudentStatus, editStudent, listStudents, registerStudent } from "../services/student.service";
+import type { RequestHandler } from "express";
+import { listReaderLoans } from "../services/loan.service";
+import { changeStudentStatus, editStudent, getStudent, listStudents, registerStudent } from "../services/student.service";
 
 export const putStudent: RequestHandler<{ id: string }> = async (req, res, next) => {
   try {
@@ -28,10 +29,27 @@ export const getStudents: RequestHandler = async (req, res, next) => {
   }
 };
 
+export const getStudentById: RequestHandler<{ id: string }> = async (req, res, next) => {
+  try {
+    const student = await getStudent(req.params.id);
+    res.status(200).json({ student });
+  } catch (error: unknown) {
+    next(error);
+  }
+};
+
 export const createStudent: RequestHandler = async (req, res, next) => {
   try {
     const student = await registerStudent(req.body);
     res.status(201).json({ message: "Aluno cadastrado com sucesso.", student });
+  } catch (error: unknown) {
+    next(error);
+  }
+};
+
+export const getStudentLoans: RequestHandler<{ id: string }> = async (req, res, next) => {
+  try {
+    res.status(200).json(await listReaderLoans("ALUNO", req.params.id));
   } catch (error: unknown) {
     next(error);
   }

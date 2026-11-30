@@ -1,126 +1,214 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
-import { CalendarDays, RotateCcw, TriangleAlert } from 'lucide-react'
-import { Badge } from '@/components/ui/Badge/Badge'
-import { Button, ButtonLink } from '@/components/ui/Button/Button'
+import { ArrowLeft, CalendarDays, RotateCcw, TriangleAlert } from 'lucide-react'
+import { ButtonLink } from '@/components/ui/Button/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog/ConfirmDialog'
 import { PageHeader } from '@/components/ui/PageHeader/PageHeader'
 import { TextField } from '@/components/ui/TextField/TextField'
-import { extendLoan, formatDate, listLoans, registerLoss, registerReturn, today, type Loan } from './loanService'
-import styles from './Loans.module.css'
+import { LoanInfoCard } from './components/LoanInfoCard/LoanInfoCard'
+import { LoanStatusCard } from './components/LoanStatusCard/LoanStatusCard'
+import { extendLoan, formatDate, getLoan, registerLoss, registerReturn, type Loan } from './loanService'
+import styles from './LoanDetailsPage.module.css'
+
+type LoanResult = {
+  id: string
+  loan: Loan | null
+  error: string | null
+}
+
+type ClosingAction = {
+  loanId: string
+  type: 'return' | 'loss'
+}
 
 export function LoanDetailsPage() {
-  const { id } = useParams()
-  const [updated, setUpdated] = useState<Loan>()
-  const [isExtending, setIsExtending] = useState(false)
-  const [isReturning, setIsReturning] = useState(false)
-  const [isReportingLoss, setIsReportingLoss] = useState(false)
-  const [newDate, setNewDate] = useState('')
-  const [error, setError] = useState('')
-  const loan = updated?.id === id ? updated : listLoans().find((item) => item.id === id)
+  const { id = '' } = useParams()
+  const [result, setResult] = useState<LoanResult | null>(null)
+  const [extendingLoanId, setExtendingLoanId] = useState<string | null>(null)
+  const [newDueDate, setNewDueDate] = useState('')
+  const [dateError, setDateError] = useState<string | null>(null)
+  const [extensionError, setExtensionError] = useState<string | null>(null)
+  const [isSavingDueDate, setIsSavingDueDate] = useState(false)
+  const [closingAction, setClosingAction] = useState<ClosingAction | null>(null)
+  const [closureError, setClosureError] = useState<string | null>(null)
+  const [isClosing, setIsClosing] = useState(false)
+  const saving = useRef(false)
 
-  const back = <ButtonLink to="/emprestimos" variant="secondary">Voltar à lista</ButtonLink>
+  useEffect(() => {
+    const controller = new AbortController()
+    getLoan(id, controller.signal)
+      .then((loan) => {
+        if (!controller.signal.aborted) setResult({ id, loan, error: null })
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setResult({
+            id,
+            loan: null,
+            error: error instanceof Error ? error.message : 'Não foi possível carregar o empréstimo.',
+          })
+        }
+      })
+    return () => controller.abort()
+  }, [id])
 
-  if (!loan) {
-    return <PageHeader title="Empréstimo não encontrado" description="Consulte os registros desta sessão na lista." action={back} />
+  function closeExtension() {
+    if (saving.current) return
+    setExtendingLoanId(null)
+    setDateError(null)
+    setExtensionError(null)
   }
 
-  const closed = Boolean(loan.returnDate || loan.lossDate)
-  const late = !closed && loan.dueDate < today()
-  const rows = [
-    ['Livro', loan.book.title], ['ISBN', loan.book.isbn], ['Leitor', loan.reader.name],
-    ['Tipo de leitor', loan.reader.kind], [loan.reader.kind === 'Aluno' ? 'Matrícula' : 'CPF', loan.reader.identifier],
-    ['Data do empréstimo', formatDate(loan.date)], ['Prazo de devolução', formatDate(loan.dueDate)],
-  ]
+  async function handleExtend() {
+    if (saving.current || result?.id !== id || !result.loan ||
+      extendingLoanId !== result.loan.id) return
+    const loan = result.loan
+    const date = new Date(newDueDate + 'T00:00:00.000Z')
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(newDueDate) || !Number.isFinite(date.getTime()) ||
+      date.toISOString().slice(0, 10) !== newDueDate || newDueDate <= loan.dueDate) {
+      setDateError('Informe uma data válida posterior ao prazo atual.')
+      return
+    }
 
-  if (loan.returnDate) rows.push(['Data da devolução', formatDate(loan.returnDate)])
-
-  if (loan.lossDate) rows.push(['Data do extravio', formatDate(loan.lossDate)])
-
-  function confirmLoss() {
-    if (!loan) return
+    saving.current = true
+    setIsSavingDueDate(true)
+    setDateError(null)
+    setExtensionError(null)
     try {
-      setUpdated(registerLoss(loan.id))
-      setIsReportingLoss(false)
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Não foi possível registrar o extravio.')
+      const updated = await extendLoan(loan.id, newDueDate)
+      setResult((current) => current?.id === id ? { ...current, loan: updated } : current)
+      setExtendingLoanId(null)
+    } catch (error) {
+      setExtensionError(error instanceof Error ? error.message : 'Não foi possível estender o prazo.')
+    } finally {
+      saving.current = false
+      setIsSavingDueDate(false)
     }
   }
 
-  function confirmReturn() {
-    if (!loan) return
+  function closeConfirmation() {
+    if (saving.current) return
+    setClosingAction(null)
+    setClosureError(null)
+  }
+
+  async function handleCloseLoan() {
+    if (saving.current || result?.id !== id || !result.loan ||
+      closingAction?.loanId !== result.loan.id) return
+
+    saving.current = true
+    setIsClosing(true)
+    setClosureError(null)
     try {
-      setUpdated(registerReturn(loan.id))
-      setIsReturning(false)
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Não foi possível registrar a devolução.')
+      const register = closingAction.type === 'return' ? registerReturn : registerLoss
+      const updated = await register(result.loan.id)
+      setResult((current) => current?.id === id ? { ...current, loan: updated } : current)
+      setClosingAction(null)
+    } catch (error) {
+      setClosureError(error instanceof Error ? error.message : 'Não foi possível concluir o registro.')
+    } finally {
+      saving.current = false
+      setIsClosing(false)
     }
   }
 
-  function confirm() {
-    if (!loan) return
-    try {
-      setUpdated(extendLoan(loan.id, newDate))
-      setIsExtending(false)
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Não foi possível estender o prazo.')
-    }
+  if (result?.id !== id) {
+    return <p className={styles.message} role="status">Carregando ficha do empréstimo...</p>
   }
+
+  const { loan, error } = result
+  if (error || !loan) {
+    return (
+      <div className={styles.message}>
+        <p role="alert">{error ?? 'Não foi possível carregar o empréstimo.'}</p>
+        <ButtonLink to="/emprestimos" variant="secondary" size="sm">
+          <ArrowLeft size={14} aria-hidden />
+          Voltar à lista
+        </ButtonLink>
+      </div>
+    )
+  }
+
+  const canManage = loan.status === 'EM_ANDAMENTO' && !loan.returnDate && !loan.lossDate
+  const minimumDate = new Date(loan.dueDate + 'T00:00:00.000Z')
+  minimumDate.setUTCDate(minimumDate.getUTCDate() + 1)
 
   return (
     <>
-      <PageHeader title="Ficha do Empréstimo" action={back} />
-      <p className={styles.notice}>Modo de teste. Alterações ficam nesta sessão do navegador.</p>
-      <div className={styles.detailsGrid}>
-        <section className={styles.card}>
-          <h2>Informações do registro</h2>
-          <dl className={styles.details}>
-            {rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-          </dl>
-        </section>
-        <section className={styles.card}>
-          <h2>Gerenciamento</h2>
-          <div><Badge tone={loan.returnDate ? 'neutral' : loan.lossDate || late ? 'danger' : 'success'}>
-            {loan.returnDate ? 'Devolvido' : loan.lossDate ? 'Extraviado' : late ? 'Atrasado' : 'Em andamento'}
-          </Badge></div>
-          {!closed && (
-            <>
-              <div><Button onClick={() => {
-                setError('')
-                setIsReturning(true)
-              }}>Registrar devolução</Button></div>
-              <div><Button variant="secondary" onClick={() => {
-                setNewDate('')
-                setError('')
-                setIsExtending(true)
-              }}>Estender prazo</Button></div>
-              <div><Button variant="danger" onClick={() => {
-                setError('')
-                setIsReportingLoss(true)
-              }}>Registrar extravio</Button></div>
-            </>
-          )}
-        </section>
+      <PageHeader
+        title="Ficha do Empréstimo"
+        description="Informações completas do registro e prazos de devolução"
+        action={
+          <ButtonLink to="/emprestimos" variant="secondary" size="sm">
+            <ArrowLeft size={14} aria-hidden />
+            Voltar à lista
+          </ButtonLink>
+        }
+      />
+      <div className={styles.grid}>
+        <LoanInfoCard loan={loan} />
+        <LoanStatusCard
+          loan={loan}
+          disabled={isSavingDueDate || isClosing || extendingLoanId === loan.id || closingAction?.loanId === loan.id}
+          onReturn={canManage ? () => {
+            setClosureError(null)
+            setClosingAction({ loanId: loan.id, type: 'return' })
+          } : undefined}
+          onLoss={canManage ? () => {
+            setClosureError(null)
+            setClosingAction({ loanId: loan.id, type: 'loss' })
+          } : undefined}
+          onExtend={canManage ? () => {
+            setNewDueDate('')
+            setDateError(null)
+            setExtensionError(null)
+            setExtendingLoanId(loan.id)
+          } : undefined}
+        />
       </div>
-      {isReturning && (
-        <ConfirmDialog icon={RotateCcw} title="Registrar devolução?"
-          description={`Confirme a devolução de ${loan.book.title}. O livro voltará a ficar disponível nesta sessão.`}
-          confirmLabel="Registrar devolução" error={error} onConfirm={confirmReturn}
-          onCancel={() => setIsReturning(false)} />
-      )}
-      {isReportingLoss && (
-        <ConfirmDialog icon={TriangleAlert} variant="danger" title="Registrar extravio?"
-          description={`O empréstimo de ${loan.book.title} será encerrado e o livro ficará indisponível nesta sessão.`}
-          confirmLabel="Registrar extravio" error={error} onConfirm={confirmLoss}
-          onCancel={() => setIsReportingLoss(false)} />
-      )}
-      {isExtending && (
-        <ConfirmDialog icon={CalendarDays} title="Estender prazo de devolução"
+
+      {extendingLoanId === loan.id && canManage && (
+        <ConfirmDialog
+          icon={CalendarDays}
+          title="Estender prazo de devolução"
           description={`Prazo atual de ${loan.book.title}: ${formatDate(loan.dueDate)}.`}
-          confirmLabel="Estender prazo" error={error} onConfirm={confirm} onCancel={() => setIsExtending(false)}>
-          <TextField label="Novo prazo de devolução" type="date" required value={newDate}
-            onChange={(event) => { setNewDate(event.target.value); setError('') }} />
+          confirmLabel="Estender prazo"
+          isLoading={isSavingDueDate}
+          error={extensionError}
+          onConfirm={handleExtend}
+          onCancel={closeExtension}
+        >
+          <TextField
+            label="Novo prazo de devolução"
+            type="date"
+            required
+            min={minimumDate.toISOString().slice(0, 10)}
+            value={newDueDate}
+            error={dateError ?? undefined}
+            disabled={isSavingDueDate}
+            onChange={(event) => {
+              setNewDueDate(event.target.value)
+              setDateError(null)
+              setExtensionError(null)
+            }}
+          />
         </ConfirmDialog>
+      )}
+
+      {closingAction?.loanId === loan.id && canManage && (
+        <ConfirmDialog
+          icon={closingAction.type === 'return' ? RotateCcw : TriangleAlert}
+          variant={closingAction.type === 'return' ? 'primary' : 'danger'}
+          title={closingAction.type === 'return' ? 'Registrar devolução' : 'Registrar extravio'}
+          description={closingAction.type === 'return'
+            ? `Confirmar a devolução de ${loan.book.title}? O empréstimo será encerrado e o livro ficará disponível novamente. A data do registro será a de hoje.`
+            : `Confirmar o extravio de ${loan.book.title}? O empréstimo será encerrado e o livro ficará indisponível como extraviado. A data do registro será a de hoje.`}
+          confirmLabel={closingAction.type === 'return' ? 'Confirmar devolução' : 'Confirmar extravio'}
+          isLoading={isClosing}
+          error={closureError}
+          onConfirm={handleCloseLoan}
+          onCancel={closeConfirmation}
+        />
       )}
     </>
   )

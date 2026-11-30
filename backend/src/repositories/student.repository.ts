@@ -4,11 +4,13 @@ import { Student, type StudentStatus } from "../models/student.model";
 
 type StudentData = InferSchemaType<typeof Student.schema>;
 
+const fields = "_id registration name phone address status";
+
 export async function updateStudent(id: string, data: Omit<StudentData, "status">) {
   try {
     await Student.init();
     return await Student.findByIdAndUpdate(id, { $set: data }, { new: true, runValidators: true })
-      .select("_id registration name phone address status").lean().exec();
+      .select(fields).lean().exec();
   } catch (error: unknown) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) {
       throw new AppError(409, "Matrícula já cadastrada.");
@@ -32,7 +34,7 @@ export async function migrateStudentStatuses(): Promise<void> {
 
 export async function updateStudentStatus(id: string, status: StudentStatus) {
   return Student.findByIdAndUpdate(id, { $set: { status } }, { new: true, runValidators: true })
-    .select("_id registration name phone address status").lean().exec();
+    .select(fields).lean().exec();
 }
 
 export async function findAllStudents(search?: string) {
@@ -40,7 +42,11 @@ export async function findAllStudents(search?: string) {
   const pattern = search ? new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") : undefined;
   const filter = pattern ? { $or: [{ name: pattern }, { registration: pattern }] } : {};
 
-  return Student.find(filter).select("_id registration name phone address status").lean().exec();
+  return Student.find(filter).select(fields).lean().exec();
+}
+
+export async function findStudentById(id: string) {
+  return Student.findById(id).select(fields).lean().exec();
 }
 
 export async function insertStudent(data: StudentData) {

@@ -1,34 +1,45 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { SquarePen } from 'lucide-react'
+import { ArrowLeft, SquarePen } from 'lucide-react'
 import { ButtonLink } from '@/components/ui/Button/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog/ConfirmDialog'
 import { PageHeader } from '@/components/ui/PageHeader/PageHeader'
-import { LoanHistoryTable } from '../components/LoanHistoryTable/LoanHistoryTable'
+import { LoanHistoryTable } from '@/features/loans/components/LoanHistoryTable/LoanHistoryTable'
 import { StudentInfoCard } from '../components/StudentInfoCard/StudentInfoCard'
 import { StudentStatusCard } from '../components/StudentStatusCard/StudentStatusCard'
-import { getStudent, getStudentLoans, setStudentActive } from '../services/studentService'
-import type { Loan, Student } from '../types'
+import { getStudent, setStudentActive } from '../services/studentService'
+import type { Student } from '../types'
 import styles from './StudentProfilePage.module.css'
+
+type ProfileResult = {
+  id: string
+  student: Student | null
+  error: string | null
+}
 
 export function StudentProfilePage() {
   const { id = '' } = useParams()
-  const [student, setStudent] = useState<Student | null>(null)
-  const [loans, setLoans] = useState<Loan[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [result, setResult] = useState<ProfileResult | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [isSavingStatus, setIsSavingStatus] = useState(false)
   const [statusError, setStatusError] = useState<string | null>(null)
 
   useEffect(() => {
-    Promise.all([getStudent(id), getStudentLoans(id)])
-      .then(([studentData, loansData]) => {
-        setStudent(studentData)
-        setLoans(loansData)
+    const controller = new AbortController()
+    getStudent(id, controller.signal)
+      .then((student) => {
+        if (!controller.signal.aborted) setResult({ id, student, error: null })
       })
-      .catch((err: Error) => setError(err.message))
-      .finally(() => setIsLoading(false))
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setResult({
+            id,
+            student: null,
+            error: error instanceof Error ? error.message : 'Não foi possível carregar o perfil.',
+          })
+        }
+      })
+    return () => controller.abort()
   }, [id])
 
   function closeConfirm() {
@@ -37,12 +48,13 @@ export function StudentProfilePage() {
   }
 
   async function handleConfirmStatus() {
-    if (!student) return
+    if (result?.id !== id || !result.student || isSavingStatus) return
+    const student = result.student
     setIsSavingStatus(true)
     setStatusError(null)
     try {
       const updated = await setStudentActive(student.id, !student.active)
-      setStudent(updated)
+      setResult((current) => current?.id === id ? { ...current, student: updated } : current)
       setConfirmOpen(false)
     } catch {
       setStatusError('Não foi possível alterar o status. Tente novamente.')
@@ -51,8 +63,9 @@ export function StudentProfilePage() {
     }
   }
 
-  if (isLoading) return <p className={styles.message}>Carregando perfil...</p>
+  if (result?.id !== id) return <p className={styles.message}>Carregando perfil...</p>
 
+  const { student, error } = result
   if (error || !student) {
     return (
       <div className={styles.message}>
@@ -68,10 +81,16 @@ export function StudentProfilePage() {
         title="Perfil do Leitor"
         description="Informações completas e histórico do aluno"
         action={
-          <ButtonLink to={`/alunos/${student.id}/editar`} variant="secondary" size="sm">
-            <SquarePen size={14} aria-hidden />
-            Editar Dados
-          </ButtonLink>
+          <div className={styles.actions}>
+            <ButtonLink to="/alunos" variant="secondary" size="sm">
+              <ArrowLeft size={14} aria-hidden />
+              Voltar à lista
+            </ButtonLink>
+            <ButtonLink to={`/alunos/${student.id}/editar`} variant="secondary" size="sm">
+              <SquarePen size={14} aria-hidden />
+              Editar Dados
+            </ButtonLink>
+          </div>
         }
       />
 
@@ -80,7 +99,7 @@ export function StudentProfilePage() {
         <StudentStatusCard active={student.active} onToggle={() => setConfirmOpen(true)} />
       </div>
 
-      <LoanHistoryTable loans={loans} />
+      <LoanHistoryTable readerType="ALUNO" readerId={student.id} />
 
       {confirmOpen &&
         (student.active ? (
