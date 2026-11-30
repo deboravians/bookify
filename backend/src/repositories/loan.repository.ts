@@ -149,3 +149,36 @@ export async function closeLoan(id: string, status: "DEVOLVIDO" | "EXTRAVIADO", 
   ).exec();
   return findLoanById(id);
 }
+
+export async function findReturnedLoans(search?: string) {
+  const query = Loan.find({ status: "DEVOLVIDO", returnDate: { $type: "string" } });
+  if (search) {
+    const pattern = new RegExp(search.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&"), "i");
+    const isbn = search.replace(/[\s-]/g, "").toUpperCase();
+    const bookMatches: Array<{ title: RegExp } | { isbn: RegExp }> = [{ title: pattern }];
+    if (/^[\dX]+$/.test(isbn)) {
+      bookMatches.push({ isbn: new RegExp(isbn) });
+    }
+    const [books, students, teachers] = await Promise.all([
+      Book.find({ $or: bookMatches }).select("_id").lean().exec(),
+      Student.find({ name: pattern }).select("_id").lean().exec(),
+      Teacher.find({ name: pattern }).select("_id").lean().exec(),
+    ]);
+    // A data é armazenada em ISO, mas a busca também aceita a apresentação brasileira.
+    const dateSearch = search.replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, "$3-$2-$1");
+    const datePattern = new RegExp(dateSearch.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&"));
+    query.or([
+      { book: { $in: books.map((book) => book._id) } },
+      { readerType: "ALUNO", reader: { $in: students.map((student) => student._id) } },
+      { readerType: "PROFESSOR", reader: { $in: teachers.map((teacher) => teacher._id) } },
+      { returnDate: datePattern },
+    ]);
+  }
+  return query
+    .sort({ returnDate: -1, _id: -1 })
+    .populate<{ reader: LoanReader | null; book: LoanBook | null }>([
+      { path: "reader", select: "_id name registration cpf" },
+      { path: "book", select: "_id title isbn status" },
+    ])
+    .lean().exec();
+}

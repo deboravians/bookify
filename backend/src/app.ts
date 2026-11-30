@@ -10,6 +10,7 @@ import { teacherRoutes } from "./routes/teacher.routes";
 import { classificationRoutes } from "./routes/classification.routes";
 import { bookRoutes } from "./routes/book.routes";
 import { loanRoutes } from "./routes/loan.routes";
+import { returnRoutes } from "./routes/return.routes";
 
 export const app = express();
 
@@ -29,6 +30,7 @@ app.use("/api/teachers", teacherRoutes);
 app.use("/api/classifications", classificationRoutes);
 app.use("/api/books", bookRoutes);
 app.use("/api/loans", loanRoutes);
+app.use("/api/returns", returnRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ message: "Route not found." });

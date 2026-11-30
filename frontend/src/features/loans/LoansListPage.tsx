@@ -56,7 +56,7 @@ export function LoansListPage() {
       />
       <section className={styles.listCard}>
         <div className={styles.toolbar}>
-          <SearchInput aria-label="Buscar por título do livro ou nome do aluno ou professor"
+          <SearchInput className={styles.search} aria-label="Buscar por título do livro ou nome do aluno ou professor"
             placeholder="Buscar por título ou nome do leitor..."
             value={search} onChange={(event) => setSearch(event.target.value)} />
           <label className={styles.checkbox}>

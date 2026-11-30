@@ -14,6 +14,8 @@ export type Loan = LoanInput & {
   lossDate?: string
 }
 
+export type ReturnedLoan = Loan & { returnDate: string }
+
 type ApiLoan = {
   _id: string
   readerType: 'ALUNO' | 'PROFESSOR'
@@ -56,6 +58,13 @@ export async function listRegisteredLoans(search = '', signal?: AbortSignal): Pr
   const query = term ? '?' + new URLSearchParams({ search: term }) : ''
   const loans = await apiFetch<ApiListedLoan[]>('/api/loans' + query, { signal })
   return loans.map(toLoan)
+}
+
+export async function listRegisteredReturns(search = '', signal?: AbortSignal): Promise<ReturnedLoan[]> {
+  const term = search.trim()
+  const query = term ? '?' + new URLSearchParams({ search: term }) : ''
+  const loans = await apiFetch<Array<ApiListedLoan & { returnDate: string }>>('/api/returns' + query, { signal })
+  return loans.map((loan) => ({ ...toLoan(loan), returnDate: loan.returnDate }))
 }
 
 export async function getLoan(id: string, signal?: AbortSignal): Promise<Loan> {

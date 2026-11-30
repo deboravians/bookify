@@ -83,6 +83,8 @@
 }
 
 .checkbox { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+.search { width: min(100%, 24rem); }
+.historySearch { width: min(100%, 28rem); }
 .checkbox input { accent-color: var(--color-primary); }
 .tableWrapper { overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; text-align: left; font-size: var(--text-sm); }

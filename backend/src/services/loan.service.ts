@@ -1,6 +1,6 @@
 import { AppError } from "../errors/app.error";
 import { findBookById } from "../repositories/book.repository";
-import { closeLoan, extendLoanDueDate, findAllLoans, findLoanById, findLoanReader, insertLoan } from "../repositories/loan.repository";
+import { closeLoan, extendLoanDueDate, findAllLoans, findLoanById, findLoanReader, findReturnedLoans, insertLoan } from "../repositories/loan.repository";
 import { todayInFortaleza, validateCloseLoan, validateCreateLoan, validateExtendLoan } from "../validators/loan.validator";
 
 export async function listLoans(search?: unknown) {
@@ -84,4 +84,11 @@ export async function registerReturn(id: string, input: unknown) {
 
 export async function registerLoss(id: string, input: unknown) {
   return finishLoan(id, input, "EXTRAVIADO");
+}
+
+export async function listReturns(search?: unknown) {
+  if (search !== undefined && typeof search !== "string") {
+    throw new AppError(400, "O parâmetro search deve ser uma string.");
+  }
+  return findReturnedLoans(search?.trim());
 }
