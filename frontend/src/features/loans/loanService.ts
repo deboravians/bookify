@@ -5,7 +5,14 @@ import { listTeachers } from '@/features/teachers/services/teacherService'
 type Book = { _id: string; title: string; isbn: string; status: string }
 type Reader = { id: string; name: string; kind: 'Aluno' | 'Professor'; identifier: string }
 type LoanInput = { reader: Reader; book: Book; date: string }
-export type Loan = LoanInput & { id: string; dueDate: string; returnDate?: string; lossDate?: string }
+type LoanStatus = 'EM_ANDAMENTO' | 'DEVOLVIDO' | 'EXTRAVIADO'
+export type Loan = LoanInput & {
+  id: string
+  dueDate: string
+  status?: LoanStatus
+  returnDate?: string
+  lossDate?: string
+}
 
 type ApiLoan = {
   _id: string
@@ -14,7 +21,35 @@ type ApiLoan = {
   book: string
   loanDate: string
   dueDate: string
-  status: 'EM_ANDAMENTO'
+  status: LoanStatus
+}
+
+type ApiListedLoan = Omit<ApiLoan, 'reader' | 'book'> & {
+  reader: { _id: string; name: string; registration?: string; cpf?: string } | null
+  book: Book | null
+  returnDate?: string
+  lossDate?: string
+}
+
+export async function listRegisteredLoans(signal?: AbortSignal): Promise<Loan[]> {
+  const loans = await apiFetch<ApiListedLoan[]>('/api/loans', { signal })
+  return loans.map((loan) => ({
+    id: loan._id,
+    reader: {
+      id: loan.reader?._id ?? '',
+      name: loan.reader?.name ?? 'Leitor não encontrado',
+      kind: loan.readerType === 'ALUNO' ? 'Aluno' : 'Professor',
+      identifier: loan.readerType === 'ALUNO'
+        ? loan.reader?.registration ?? '-'
+        : loan.reader?.cpf ?? '-',
+    },
+    book: loan.book ?? { _id: '', title: 'Livro não encontrado', isbn: '', status: '' },
+    date: loan.loanDate,
+    dueDate: loan.dueDate,
+    status: loan.status,
+    returnDate: loan.returnDate,
+    lossDate: loan.lossDate,
+  }))
 }
 
 const storageKey = 'bookify:loan-preview'
@@ -66,7 +101,7 @@ export async function registerLoan(input: LoanInput): Promise<Loan> {
       loanDate: input.date,
     }),
   })
-  return { ...input, id: loan._id, date: loan.loanDate, dueDate: loan.dueDate }
+  return { ...input, id: loan._id, date: loan.loanDate, dueDate: loan.dueDate, status: loan.status }
 }
 
 export function extendLoan(id: string, dueDate: string): Loan {

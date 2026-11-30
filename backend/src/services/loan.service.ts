@@ -1,7 +1,11 @@
 import { AppError } from "../errors/app.error";
 import { findBookById } from "../repositories/book.repository";
-import { findLoanReader, insertLoan } from "../repositories/loan.repository";
+import { findAllLoans, findLoanReader, insertLoan } from "../repositories/loan.repository";
 import { validateCreateLoan } from "../validators/loan.validator";
+
+export async function listLoans() {
+  return findAllLoans();
+}
 
 export async function registerLoan(input: unknown) {
   const data = validateCreateLoan(input);

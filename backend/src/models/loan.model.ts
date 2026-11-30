@@ -5,7 +5,13 @@ export type ReaderType = typeof readerTypes[number];
 
 const loanSchema = new Schema({
   readerType: { type: String, enum: readerTypes, required: true },
-  reader: { type: Schema.Types.ObjectId, required: true },
+  reader: {
+    type: Schema.Types.ObjectId,
+    required: true,
+    ref: function (this: { readerType: ReaderType }) {
+      return this.readerType === "ALUNO" ? "Student" : "Teacher";
+    },
+  },
   book: { type: Schema.Types.ObjectId, ref: "Book", required: true },
   loanDate: { type: String, required: true },
   dueDate: { type: String, required: true },
