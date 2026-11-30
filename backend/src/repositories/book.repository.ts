@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 import { AppError } from "../errors/app.error";
 import { Book, type BookStatus } from "../models/book.model";
+import { Loan } from "../models/loan.model";
 import type { BookInput } from "../validators/book.validator";
 
 export async function findAllBooks(search?: string) {
@@ -15,6 +16,14 @@ export async function findAllBooks(search?: string) {
     matches.push({ isbn: new RegExp(isbn) });
   }
   return Book.find({ $or: matches }).lean().exec();
+}
+
+export async function findAvailableBooks() {
+  const loanedBooks = await Loan.distinct("book", { status: "EM_ANDAMENTO" }).exec();
+  return Book.find({
+    status: "DISPONIVEL",
+    _id: { $nin: loanedBooks },
+  }).lean().exec();
 }
 
 export async function findBookById(id: string) {

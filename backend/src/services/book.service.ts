@@ -1,5 +1,5 @@
 import { AppError } from "../errors/app.error";
-import { findAllBooks, findBookById, findBookLoans, insertBook, updateBook, updateBookStatus } from "../repositories/book.repository";
+import { findAllBooks, findAvailableBooks, findBookById, findBookLoans, insertBook, updateBook, updateBookStatus } from "../repositories/book.repository";
 import { findClassificationById } from "../repositories/classification.repository";
 import { validateBook, validateBookStatus } from "../validators/book.validator";
 
@@ -26,6 +26,10 @@ export async function listBooks(search?: unknown) {
     throw new AppError(400, "O parâmetro search deve ser uma string.");
   }
   return findAllBooks(search?.trim());
+}
+
+export async function listAvailableBooks() {
+  return findAvailableBooks();
 }
 
 export async function getBookProfile(id: string) {

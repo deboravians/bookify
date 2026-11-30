@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import { changeBookStatus, editBook, getBookProfile, listBooks, registerBook } from "../services/book.service";
+import { changeBookStatus, editBook, getBookProfile, listAvailableBooks, listBooks, registerBook } from "../services/book.service";
 
 export const createBook: RequestHandler = async (req, res, next) => {
   try {
@@ -12,6 +12,14 @@ export const createBook: RequestHandler = async (req, res, next) => {
 export const getBooks: RequestHandler = async (req, res, next) => {
   try {
     res.status(200).json(await listBooks(req.query.search));
+  } catch (error: unknown) {
+    next(error);
+  }
+};
+
+export const getAvailableBooks: RequestHandler = async (_req, res, next) => {
+  try {
+    res.status(200).json(await listAvailableBooks());
   } catch (error: unknown) {
     next(error);
   }

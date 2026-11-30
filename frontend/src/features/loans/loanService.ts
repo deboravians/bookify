@@ -7,6 +7,16 @@ type Reader = { id: string; name: string; kind: 'Aluno' | 'Professor'; identifie
 type LoanInput = { reader: Reader; book: Book; date: string }
 export type Loan = LoanInput & { id: string; dueDate: string; returnDate?: string; lossDate?: string }
 
+type ApiLoan = {
+  _id: string
+  readerType: 'ALUNO' | 'PROFESSOR'
+  reader: string
+  book: string
+  loanDate: string
+  dueDate: string
+  status: 'EM_ANDAMENTO'
+}
+
 const storageKey = 'bookify:loan-preview'
 
 export function listLoans(): Loan[] {
@@ -15,13 +25,14 @@ export function listLoans(): Loan[] {
 }
 
 export function today(): string {
-  const now = new Date()
-  now.setMinutes(now.getMinutes() - now.getTimezoneOffset())
-  return now.toISOString().slice(0, 10)
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Fortaleza', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date())
 }
 
 export function initialDueDate(date: string): string {
   const due = new Date(date + 'T00:00:00Z')
+  if (!Number.isFinite(due.getTime())) return ''
   due.setUTCDate(due.getUTCDate() + 14)
   return due.toISOString().slice(0, 10)
 }
@@ -32,7 +43,7 @@ export function formatDate(date: string): string {
 
 export async function loadLoanOptions() {
   const [students, teachers, books] = await Promise.all([
-    listStudents(), listTeachers(), apiFetch<Book[]>('/api/books'),
+    listStudents(), listTeachers(), apiFetch<Book[]>('/api/books/available'),
   ])
   const readers: Reader[] = [
     ...students.filter((student) => student.active).map((student): Reader => ({
@@ -42,20 +53,20 @@ export async function loadLoanOptions() {
       id: teacher.id, name: teacher.name, kind: 'Professor', identifier: teacher.cpf,
     })),
   ]
-  const loanedBooks = new Set(listLoans().filter((loan) => !loan.returnDate).map((loan) => loan.book._id))
-  return { readers, books: books.filter((book) => book.status === 'DISPONIVEL' && !loanedBooks.has(book._id)) }
+  return { readers, books }
 }
 
-export function registerLoan(input: LoanInput): Loan {
-  const loans = listLoans()
-  const existing = loans.find((loan) => !loan.returnDate && loan.book._id === input.book._id)
-  if (existing?.lossDate) throw new Error('Este livro foi registrado como extraviado nesta sessão.')
-  if (existing) {
-    throw new Error('Este livro já tem um empréstimo nesta sessão.')
-  }
-  const loan = { ...input, id: crypto.randomUUID(), dueDate: initialDueDate(input.date) }
-  sessionStorage.setItem(storageKey, JSON.stringify([loan, ...loans]))
-  return loan
+export async function registerLoan(input: LoanInput): Promise<Loan> {
+  const { loan } = await apiFetch<{ loan: ApiLoan }>('/api/loans', {
+    method: 'POST',
+    body: JSON.stringify({
+      readerType: input.reader.kind === 'Aluno' ? 'ALUNO' : 'PROFESSOR',
+      reader: input.reader.id,
+      book: input.book._id,
+      loanDate: input.date,
+    }),
+  })
+  return { ...input, id: loan._id, date: loan.loanDate, dueDate: loan.dueDate }
 }
 
 export function extendLoan(id: string, dueDate: string): Loan {
