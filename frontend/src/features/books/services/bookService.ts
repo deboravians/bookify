@@ -14,6 +14,13 @@ export async function listBooks(search = '', signal?: AbortSignal): Promise<Book
   return books.map(toBook)
 }
 
+export async function getBook(id: string, signal?: AbortSignal): Promise<Book> {
+  const { book } = await apiFetch<{ book: ApiBook }>(
+    `/api/books/${encodeURIComponent(id)}`, { signal },
+  )
+  return toBook(book)
+}
+
 export async function createBook(data: BookInput): Promise<Book> {
   const { book } = await apiFetch<{ book: ApiBook }>('/api/books', {
     method: 'POST',

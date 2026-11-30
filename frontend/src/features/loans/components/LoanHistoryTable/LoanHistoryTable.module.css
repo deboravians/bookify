@@ -40,8 +40,16 @@
   font-weight: 500;
 }
 
+.book a {
+  color: var(--color-primary);
+}
+
 .muted {
   color: var(--color-text-muted);
+}
+
+.actions {
+  text-align: right;
 }
 
 .message {

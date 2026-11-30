@@ -77,6 +77,13 @@ export async function getReaderLoans(
   return loans.map(toLoan)
 }
 
+export async function getBookLoans(bookId: string, signal?: AbortSignal): Promise<Loan[]> {
+  const loans = await apiFetch<ApiListedLoan[]>(
+    `/api/books/${encodeURIComponent(bookId)}/loans`, { signal },
+  )
+  return loans.map(toLoan)
+}
+
 export async function getLoan(id: string, signal?: AbortSignal): Promise<Loan> {
   const { loan } = await apiFetch<{ loan: ApiListedLoan }>(`/api/loans/${encodeURIComponent(id)}`, { signal })
   return toLoan(loan)

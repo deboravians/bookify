@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { Badge } from '@/components/ui/Badge/Badge'
 import { ButtonLink } from '@/components/ui/Button/Button'
-import { formatDate, getReaderLoans, today, type Loan } from '../../loanService'
+import { formatDate, getBookLoans, getReaderLoans, today, type Loan } from '../../loanService'
 import styles from './LoanHistoryTable.module.css'
 
 type LoanHistoryTableProps = {
   readerType: 'ALUNO' | 'PROFESSOR'
   readerId: string
+  bookId?: never
+} | {
+  bookId: string
+  readerType?: never
+  readerId?: never
 }
 
 type HistoryResult = {
@@ -15,13 +21,17 @@ type HistoryResult = {
   error: string | null
 }
 
-export function LoanHistoryTable({ readerType, readerId }: LoanHistoryTableProps) {
+export function LoanHistoryTable(props: LoanHistoryTableProps) {
   const [result, setResult] = useState<HistoryResult | null>(null)
-  const key = `${readerType}:${readerId}`
+  const isBook = props.bookId !== undefined
+  const key = isBook ? `LIVRO:${props.bookId}` : `${props.readerType}:${props.readerId}`
 
   useEffect(() => {
     const controller = new AbortController()
-    getReaderLoans(readerType, readerId, controller.signal)
+    const request = props.bookId !== undefined
+      ? getBookLoans(props.bookId, controller.signal)
+      : getReaderLoans(props.readerType, props.readerId, controller.signal)
+    request
       .then((loans) => {
         if (!controller.signal.aborted) setResult({ key, loans, error: null })
       })
@@ -35,7 +45,7 @@ export function LoanHistoryTable({ readerType, readerId }: LoanHistoryTableProps
         }
       })
     return () => controller.abort()
-  }, [readerType, readerId, key])
+  }, [props.bookId, props.readerType, props.readerId, key])
 
   const isLoading = result?.key !== key
   const loans = result?.key === key ? result.loans : []
@@ -52,20 +62,21 @@ export function LoanHistoryTable({ readerType, readerId }: LoanHistoryTableProps
         <p className={styles.message} role="alert">{error}</p>
       ) : loans.length === 0 ? (
         <p className={styles.message}>
-          Nenhum empréstimo registrado para este {readerType === 'ALUNO' ? 'aluno' : 'professor'}.
+          Nenhum empréstimo registrado para este {isBook ? 'livro' : props.readerType === 'ALUNO' ? 'aluno' : 'professor'}.
         </p>
       ) : (
         <div className={styles.wrapper}>
           <table className={styles.table}>
             <thead>
               <tr>
-                <th scope="col">Livro</th>
+                <th scope="col">{isBook ? 'Leitor' : 'Livro'}</th>
+                {isBook && <th scope="col">Tipo de leitor</th>}
                 <th scope="col">Data do empréstimo</th>
                 <th scope="col">Prazo de devolução</th>
                 <th scope="col">Data da devolução</th>
                 <th scope="col">Data do extravio</th>
                 <th scope="col">Status</th>
-                <th scope="col">Ações</th>
+                <th scope="col" className={styles.actions}>Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -75,7 +86,14 @@ export function LoanHistoryTable({ readerType, readerId }: LoanHistoryTableProps
                 const late = !returned && !lost && loan.dueDate < currentDate
                 return (
                   <tr key={loan.id}>
-                    <td className={styles.book}>{loan.book.title}</td>
+                    <td className={styles.book}>
+                      {isBook ? loan.reader.id ? (
+                        <Link to={`/${loan.reader.kind === 'Aluno' ? 'alunos' : 'professores'}/${loan.reader.id}`}>
+                          {loan.reader.name}
+                        </Link>
+                      ) : loan.reader.name : loan.book.title}
+                    </td>
+                    {isBook && <td>{loan.reader.kind}</td>}
                     <td className={styles.muted}>{formatDate(loan.date)}</td>
                     <td className={styles.muted}>{formatDate(loan.dueDate)}</td>
                     <td className={styles.muted}>{loan.returnDate ? formatDate(loan.returnDate) : '-'}</td>
@@ -85,9 +103,9 @@ export function LoanHistoryTable({ readerType, readerId }: LoanHistoryTableProps
                         {returned ? 'Devolvido' : lost ? 'Extraviado' : late ? 'Atrasado' : 'Em andamento'}
                       </Badge>
                     </td>
-                    <td>
+                    <td className={styles.actions}>
                       <ButtonLink to={`/emprestimos/${loan.id}`} variant="secondary" size="sm"
-                        aria-label={`Ver empréstimo de ${loan.book.title}`}>
+                        aria-label={`Ver empréstimo de ${loan.book.title} para ${loan.reader.name}`}>
                         Ver ficha
                       </ButtonLink>
                     </td>

@@ -1,13 +1,7 @@
-import { Badge } from '@/components/ui/Badge/Badge'
-import type { Book, BookStatus } from '../../types'
+import { ButtonLink } from '@/components/ui/Button/Button'
+import { BookStatusBadge } from '../BookStatusBadge/BookStatusBadge'
+import type { Book } from '../../types'
 import styles from './BooksTable.module.css'
-
-const statusBadge: Record<BookStatus, { label: string; tone: 'success' | 'neutral' | 'danger' }> = {
-  DISPONIVEL: { label: 'Disponível', tone: 'success' },
-  EMPRESTADO: { label: 'Emprestado', tone: 'neutral' },
-  EXTRAVIADO: { label: 'Extraviado', tone: 'danger' },
-  INATIVO: { label: 'Inativo', tone: 'neutral' },
-}
 
 type BooksTableProps = {
   books: Book[]
@@ -24,6 +18,7 @@ export function BooksTable({ books }: BooksTableProps) {
             <th scope="col">Autor</th>
             <th scope="col">Ano de publicação</th>
             <th scope="col">Status</th>
+            <th scope="col" className={styles.actions}>Ações</th>
           </tr>
         </thead>
         <tbody>
@@ -34,9 +29,13 @@ export function BooksTable({ books }: BooksTableProps) {
               <td>{book.author}</td>
               <td className={styles.muted}>{book.publicationYear}</td>
               <td>
-                <Badge tone={statusBadge[book.status].tone}>
-                  {statusBadge[book.status].label}
-                </Badge>
+                <BookStatusBadge status={book.status} />
+              </td>
+              <td className={styles.actions}>
+                <ButtonLink to={`/livros/${book.id}`} variant="secondary" size="sm"
+                  aria-label={`Ver ficha de ${book.title}`}>
+                  Ver Ficha
+                </ButtonLink>
               </td>
             </tr>
           ))}
