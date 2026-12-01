@@ -10,10 +10,18 @@
 
 .main {
   display: flex;
+  min-width: 0;
+  background-color: var(--sand-50);
+}
+
+.cursor { flex: 1; }
+
+.loginContent {
+  display: flex;
   flex-direction: column;
+  flex: 1;
   min-width: 0;
   padding: var(--space-6);
-  background-color: var(--sand-50);
 }
 
 .topbar {
@@ -67,7 +75,7 @@
     display: none;
   }
 
-  .main {
+  .loginContent {
     padding: clamp(2rem, 4vw, 4rem);
   }
 
