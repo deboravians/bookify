@@ -29,8 +29,8 @@
   --color-focus-ring: rgb(45 78 53 / 0.25);
 
   /* Tipografia */
-  --font-heading: 'Lora Variable', Georgia, serif;
-  --font-body: 'Manrope Variable', system-ui, sans-serif;
+  --font-heading: var(--font-body);
+  --font-body: 'Poppins', system-ui, sans-serif;
 
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
