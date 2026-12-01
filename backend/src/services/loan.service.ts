@@ -1,14 +1,14 @@
 import { AppError } from "../errors/app.error";
 import type { ReaderType } from "../models/loan.model";
 import { findBookById } from "../repositories/book.repository";
-import { closeLoan, extendLoanDueDate, findAllLoans, findLoanById, findLoanReader, findLoansByBook, findLoansByReader, findReturnedLoans, insertLoan } from "../repositories/loan.repository";
+import { closeLoan, extendLoanDueDate, findOngoingLoans, findLoanById, findLoanReader, findLoansByBook, findLoansByReader, findClosedLoans, insertLoan } from "../repositories/loan.repository";
 import { todayInFortaleza, validateCloseLoan, validateCreateLoan, validateExtendLoan } from "../validators/loan.validator";
 
 export async function listLoans(search?: unknown) {
   if (search !== undefined && typeof search !== "string") {
     throw new AppError(400, "O parâmetro search deve ser uma string.");
   }
-  return findAllLoans(search?.trim());
+  return findOngoingLoans(search?.trim());
 }
 
 export async function getLoan(id: string) {
@@ -91,7 +91,7 @@ export async function listReturns(search?: unknown) {
   if (search !== undefined && typeof search !== "string") {
     throw new AppError(400, "O parâmetro search deve ser uma string.");
   }
-  return findReturnedLoans(search?.trim());
+  return findClosedLoans(search?.trim());
 }
 
 export async function listReaderLoans(readerType: ReaderType, id: string) {

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BookOpen, House, Menu, Pause, Play, Tag, User, Users, X } from 'lucide-react'
+import { BookOpen, Menu, Pause, Play, Tag, User, Users, X } from 'lucide-react'
 import { Logo } from '@/components/Logo/Logo'
 import { Sidebar } from '@/components/layout/Sidebar/Sidebar'
 import { HomeBackground } from '../components/HomeBackground/HomeBackground'
@@ -34,25 +34,17 @@ export function HomePage() {
       </header>
 
       <div id="home-navigation" className={styles.sidebar} data-open={menuOpen}>
-        <Sidebar />
+        <Sidebar animationsPaused={paused} />
       </div>
 
       <main className={styles.page} data-paused={paused}>
         <HomeBackground paused={paused} />
 
-        <header className={styles.header}>
-          <span className={styles.breadcrumb}><House size={14} aria-hidden /> Início</span>
-          <span className={styles.edition}>Entre livros e pessoas.</span>
-        </header>
-
         <section className={styles.stage} aria-labelledby="home-title">
           <div className={styles.intro}>
-            <p className={styles.eyebrow}>Bem-vindo ao Bookify</p>
             <h1 id="home-title" className={styles.title}>
-              O próximo<br />capítulo<br /><em>começa aqui.</em>
+              Bem-vindo ao Bookify
             </h1>
-            <p className={styles.subtitle}>O que vamos organizar hoje?</p>
-            <span className={styles.flourish} aria-hidden="true">↳</span>
           </div>
 
           <nav className={styles.shortcuts} aria-label="Atalhos da biblioteca">

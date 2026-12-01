@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { ButtonLink } from '@/components/ui/Button/Button'
 import { PageHeader } from '@/components/ui/PageHeader/PageHeader'
+import { Pagination } from '@/components/ui/Pagination/Pagination'
 import { SearchInput } from '@/components/ui/SearchInput/SearchInput'
+import { usePagination } from '@/hooks/usePagination'
 import { BooksTable } from '../components/BooksTable/BooksTable'
 import { listBooks } from '../services/bookService'
 import type { Book } from '../types'
@@ -18,6 +20,7 @@ export function BooksListPage() {
   const [search, setSearch] = useState('')
   const [result, setResult] = useState<BooksResult | null>(null)
   const term = search.trim()
+  const pagination = usePagination(result?.term === term ? result.books : [], term)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -57,7 +60,12 @@ export function BooksListPage() {
         </p>
       )
     }
-    return <BooksTable books={result.books} />
+    return (
+      <>
+        <BooksTable books={pagination.pageItems} />
+        <Pagination pagination={pagination} label="Paginação de livros" />
+      </>
+    )
   }
 
   return (

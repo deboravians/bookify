@@ -22,7 +22,7 @@ export function LoginForm() {
     setSubmitError(null)
     try {
       await login(data)
-      navigate('/alunos', { replace: true })
+      navigate('/inicio', { replace: true })
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'Não foi possível entrar.')
     }

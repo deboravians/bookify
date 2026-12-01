@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { ButtonLink } from '@/components/ui/Button/Button'
 import { PageHeader } from '@/components/ui/PageHeader/PageHeader'
+import { Pagination } from '@/components/ui/Pagination/Pagination'
 import { SearchInput } from '@/components/ui/SearchInput/SearchInput'
+import { usePagination } from '@/hooks/usePagination'
 import { TeachersTable } from '../components/TeachersTable/TeachersTable'
 import { listTeachers } from '../services/teacherService'
 import type { Teacher } from '../types'
@@ -11,9 +13,11 @@ import styles from './TeachersListPage.module.css'
 export function TeachersListPage() {
   const [teachers, setTeachers] = useState<Teacher[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [loadedTerm, setLoadedTerm] = useState<string | null>(null)
   const [isError, setIsError] = useState(false)
   const [search, setSearch] = useState('')
   const term = search.trim()
+  const pagination = usePagination(loadedTerm === term ? teachers : [], term)
 
   useEffect(() => {
     let ignore = false
@@ -28,7 +32,10 @@ export function TeachersListPage() {
           if (!ignore) setIsError(true)
         })
         .finally(() => {
-          if (!ignore) setIsLoading(false)
+          if (!ignore) {
+            setLoadedTerm(term)
+            setIsLoading(false)
+          }
         })
     }, term ? 300 : 0)
 
@@ -39,7 +46,7 @@ export function TeachersListPage() {
   }, [term])
 
   function renderContent() {
-    if (isLoading) return <p className={styles.message}>Carregando professores...</p>
+    if (isLoading || loadedTerm !== term) return <p className={styles.message}>Carregando professores...</p>
     if (isError) return <p className={styles.message}>Não foi possível carregar os professores.</p>
     if (teachers.length === 0) {
       return (
@@ -50,7 +57,12 @@ export function TeachersListPage() {
         </p>
       )
     }
-    return <TeachersTable teachers={teachers} />
+    return (
+      <>
+        <TeachersTable teachers={pagination.pageItems} />
+        <Pagination pagination={pagination} label="Paginação de professores" />
+      </>
+    )
   }
 
   return (

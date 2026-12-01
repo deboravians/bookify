@@ -14,7 +14,10 @@ export type Loan = LoanInput & {
   lossDate?: string
 }
 
-export type ReturnedLoan = Loan & { returnDate: string }
+export type ClosedLoan = Loan & {
+  status: 'DEVOLVIDO' | 'EXTRAVIADO'
+  closedDate: string
+}
 
 type ApiLoan = {
   _id: string
@@ -60,11 +63,17 @@ export async function listRegisteredLoans(search = '', signal?: AbortSignal): Pr
   return loans.map(toLoan)
 }
 
-export async function listRegisteredReturns(search = '', signal?: AbortSignal): Promise<ReturnedLoan[]> {
+export async function listRegisteredReturns(search = '', signal?: AbortSignal): Promise<ClosedLoan[]> {
   const term = search.trim()
   const query = term ? '?' + new URLSearchParams({ search: term }) : ''
-  const loans = await apiFetch<Array<ApiListedLoan & { returnDate: string }>>('/api/returns' + query, { signal })
-  return loans.map((loan) => ({ ...toLoan(loan), returnDate: loan.returnDate }))
+  const loans = await apiFetch<Array<ApiListedLoan & { status: 'DEVOLVIDO' | 'EXTRAVIADO' }>>(
+    '/api/returns' + query, { signal },
+  )
+  return loans.map((loan) => ({
+    ...toLoan(loan),
+    status: loan.status,
+    closedDate: (loan.status === 'EXTRAVIADO' ? loan.lossDate : loan.returnDate) ?? '',
+  }))
 }
 
 export async function getReaderLoans(

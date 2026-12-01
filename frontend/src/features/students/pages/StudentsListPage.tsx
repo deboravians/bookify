@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { ButtonLink } from '@/components/ui/Button/Button'
 import { PageHeader } from '@/components/ui/PageHeader/PageHeader'
+import { Pagination } from '@/components/ui/Pagination/Pagination'
 import { SearchInput } from '@/components/ui/SearchInput/SearchInput'
+import { usePagination } from '@/hooks/usePagination'
 import { StudentsTable } from '../components/StudentsTable/StudentsTable'
 import { listStudents } from '../services/studentService'
 import type { Student } from '../types'
@@ -26,6 +28,7 @@ export function StudentsListPage() {
     (student) =>
       student.name.toLowerCase().includes(term) || student.registration.includes(term),
   )
+  const pagination = usePagination(filteredStudents, term)
 
   function renderContent() {
     if (isLoading) return <p className={styles.message}>Carregando alunos...</p>
@@ -37,7 +40,12 @@ export function StudentsListPage() {
         </p>
       )
     }
-    return <StudentsTable students={filteredStudents} />
+    return (
+      <>
+        <StudentsTable students={pagination.pageItems} />
+        <Pagination pagination={pagination} label="Paginação de alunos" />
+      </>
+    )
   }
 
   return (

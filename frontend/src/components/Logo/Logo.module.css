@@ -10,6 +10,11 @@
   height: 2.25rem;
 }
 
+.compact .mark {
+  width: 2.5rem;
+  height: 2.75rem;
+}
+
 .spine {
   fill: #aa573e;
 }

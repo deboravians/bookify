@@ -20,8 +20,8 @@ type LoanBook = {
   status: string;
 };
 
-export async function findAllLoans(search?: string) {
-  const query = Loan.find();
+export async function findOngoingLoans(search?: string) {
+  const query = Loan.find({ status: "EM_ANDAMENTO" });
   if (search) {
     const pattern = new RegExp(search.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&"), "i");
     const [books, students, teachers] = await Promise.all([
@@ -150,8 +150,8 @@ export async function closeLoan(id: string, status: "DEVOLVIDO" | "EXTRAVIADO", 
   return findLoanById(id);
 }
 
-export async function findReturnedLoans(search?: string) {
-  const query = Loan.find({ status: "DEVOLVIDO", returnDate: { $type: "string" } });
+export async function findClosedLoans(search?: string) {
+  const query = Loan.find({ status: { $in: ["DEVOLVIDO", "EXTRAVIADO"] } });
   if (search) {
     const pattern = new RegExp(search.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&"), "i");
     const isbn = search.replace(/[\s-]/g, "").toUpperCase();
@@ -171,16 +171,23 @@ export async function findReturnedLoans(search?: string) {
       { book: { $in: books.map((book) => book._id) } },
       { readerType: "ALUNO", reader: { $in: students.map((student) => student._id) } },
       { readerType: "PROFESSOR", reader: { $in: teachers.map((teacher) => teacher._id) } },
-      { returnDate: datePattern },
+      { status: "DEVOLVIDO", returnDate: datePattern },
+      { status: "EXTRAVIADO", lossDate: datePattern },
     ]);
   }
-  return query
-    .sort({ returnDate: -1, _id: -1 })
+  const loans = await query
     .populate<{ reader: LoanReader | null; book: LoanBook | null }>([
       { path: "reader", select: "_id name registration cpf" },
       { path: "book", select: "_id title isbn status" },
     ])
     .lean().exec();
+
+  // A listagem combina dois tipos de encerramento, cada um com sua própria data.
+  return loans.sort((first, second) => {
+    const firstDate = (first.status === "EXTRAVIADO" ? first.lossDate : first.returnDate) ?? "";
+    const secondDate = (second.status === "EXTRAVIADO" ? second.lossDate : second.returnDate) ?? "";
+    return secondDate.localeCompare(firstDate) || String(second._id).localeCompare(String(first._id));
+  });
 }
 
 export async function findLoansByReader(readerType: ReaderType, reader: string) {

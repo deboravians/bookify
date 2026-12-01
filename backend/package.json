@@ -12,7 +12,9 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc",
     "start": "node dist/server.js",
-    "test": "npm run build && node --test"
+    "test": "npm run build && node --test",
+    "seed": "ts-node src/scripts/seed.ts",
+    "seed:preview": "ts-node src/scripts/seed.ts --dry-run"
   },
   "dependencies": {
     "cors": "^2.8.5",

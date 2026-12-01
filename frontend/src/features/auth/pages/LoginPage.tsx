@@ -4,7 +4,7 @@ import { LoginForm } from '../components/LoginForm/LoginForm'
 import { isAuthenticated } from '../services/authService'
 
 export function LoginPage() {
-  if (isAuthenticated()) return <Navigate to="/alunos" replace />
+  if (isAuthenticated()) return <Navigate to="/inicio" replace />
 
   return (
     <AuthLayout>
