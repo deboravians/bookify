@@ -34,7 +34,7 @@ export function HomePage() {
       </header>
 
       <div id="home-navigation" className={styles.sidebar} data-open={menuOpen}>
-        <Sidebar />
+        <Sidebar animationsPaused={paused} />
       </div>
 
       <main className={styles.page} data-paused={paused}>

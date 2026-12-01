@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { Logo } from '@/components/Logo/Logo'
+import StarBorder from '@/components/ui/StarBorder/StarBorder'
 import { logout } from '@/features/auth/services/authService'
 import styles from './Sidebar.module.css'
 
@@ -53,7 +54,7 @@ function getInitials(name: string) {
     .join('')
 }
 
-export function Sidebar() {
+export function Sidebar({ animationsPaused = false }: { animationsPaused?: boolean }) {
   const navigate = useNavigate()
 
   const handleLogout = () => {
@@ -90,7 +91,22 @@ export function Sidebar() {
         ))}
       </nav>
 
-      <div className={styles.user}>
+      <StarBorder
+        as="div"
+        className={styles.user}
+        color="#d8a783"
+        trailColor="#aa573e"
+        duration={5}
+        radius={8}
+        glow={0.5}
+        sparkle
+        backgroundColor="rgb(255 255 255 / 0.06)"
+        textColor="var(--sand-50)"
+        borderColor="rgb(255 255 255 / 0.16)"
+        clickPulse={false}
+        hover="none"
+        paused={animationsPaused}
+      >
         <span className={styles.avatar} aria-hidden>
           {getInitials(currentUser.name)}
         </span>
@@ -107,7 +123,7 @@ export function Sidebar() {
         >
           <LogOut size={16} aria-hidden />
         </button>
-      </div>
+      </StarBorder>
     </aside>
   )
 }
