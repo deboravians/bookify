@@ -1,0 +1,39 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.mark {
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2.25rem;
+}
+
+.compact .mark {
+  width: 2.5rem;
+  height: 2.75rem;
+}
+
+.spine {
+  fill: #aa573e;
+}
+
+.name {
+  font-family: var(--font-heading);
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.055em;
+}
+
+.light {
+  color: var(--sand-50);
+}
+
+.light .spine {
+  fill: #d8a783;
+}
+
+.dark {
+  color: var(--green-900);
+}
